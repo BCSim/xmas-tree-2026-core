@@ -44,18 +44,6 @@ export interface PolaroidItem {
   dateLabel: string;
   caption: string;
   imageDataUrl: string;
-  isCustom: boolean;
-  sourceFilename?: string;
-  theme: MilestoneTheme;
-}
-
-export interface PersistedPolaroidRecord {
-  id: string;
-  dateLabel: string;
-  caption: string;
-  imageDataUrl?: string;
-  isCustom: boolean;
-  sourceFilename?: string;
   theme: MilestoneTheme;
 }
 

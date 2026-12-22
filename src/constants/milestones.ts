@@ -1,14 +1,6 @@
 import type { HandGestureType, MilestonePreset } from '../types/xmas';
 
 export const MAX_POLAROIDS = 30;
-export const MAX_CAPTION_LENGTH = 36;
-export const MAX_IMAGE_DIM = 512;
-
-export const IDB_NAME = 'xmas_tree_2026_db_v2';
-export const IDB_STORE = 'polaroids';
-export const IDB_KEY = 'items_v2';
-export const LEGACY_STORAGE_KEY = 'xmas_tree_2026_polaroids_v1';
-export const FALLBACK_STORAGE_KEY = 'xmas_tree_2026_polaroids_v2';
 
 export const MEDIAPIPE_BUNDLE_URL =
   'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/vision_bundle.mjs';

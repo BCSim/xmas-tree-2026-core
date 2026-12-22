@@ -251,9 +251,7 @@ export function buildDefaultPolaroids(): PolaroidItem[] {
     id: preset.id,
     dateLabel: preset.dateLabel,
     caption: preset.defaultCaption,
-    sourceFilename: preset.sourceFilename,
     theme: preset.theme,
-    isCustom: false,
     imageDataUrl: `${import.meta.env.BASE_URL}photos/${encodeURIComponent(preset.sourceFilename)}`,
   }));
 }

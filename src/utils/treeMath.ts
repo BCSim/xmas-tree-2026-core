@@ -1,4 +1,4 @@
-import { MAX_CAPTION_LENGTH, TREE_MAX_RADIUS } from '../constants/milestones';
+import { TREE_MAX_RADIUS } from '../constants/milestones';
 
 export function createSeededRandom(seed: number): () => number {
   let s = seed >>> 0;
@@ -44,21 +44,4 @@ export function computePolaroidSlotLayout(
     tiltZ,
     scatterPos: [Math.cos(sAngle) * sRadius, sY, Math.sin(sAngle) * sRadius],
   };
-}
-
-export function normalizeFilename(name: string): string {
-  return name.replace(/\.[^.]+\$/, '').trim().replace(/\s+/g, '').toLowerCase();
-}
-
-export function extractDateLabelFromFilename(name: string): string {
-  const m8 = name.match(/^(\d{4})(\d{2})(\d{2})/);
-  if (m8) return `${m8[1]} · ${m8[2]}`;
-  const m6 = name.match(/^(\d{4})(\d{2})/);
-  if (m6) return `${m6[1]} · ${m6[2]}`;
-  return ' ';
-}
-
-export function extractCaptionFromFilename(name: string): string {
-  const base = name.replace(/\.[^.]+\$/, '').replace(/^\d{6,8}\s*[_-]?\s*/, '').trim();
-  return (base || '里程碑時刻').slice(0, MAX_CAPTION_LENGTH);
 }

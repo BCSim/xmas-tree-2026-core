@@ -3,11 +3,12 @@ import * as THREE from 'three';
 import { GESTURE_LABELS, MAX_POLAROIDS } from './constants/milestones';
 import type { GestureCommand, GestureUiState, TreeMode } from './types/xmas';
 import { useBackgroundMusic } from './hooks/useBackgroundMusic';
-import { usePolaroids } from './hooks/usePolaroids';
 import { SceneErrorBoundary } from './components/SceneErrorBoundary';
 import { ChristmasTreeCanvas } from './components/ChristmasTreeCanvas';
 import { CameraPane } from './components/CameraPane';
-import { PhotoEditorModal } from './components/PhotoEditorModal';
+import { buildDefaultPolaroids } from './utils/milestoneArtwork';
+
+const polaroids = buildDefaultPolaroids();
 
 export default function App() {
   const mainRef = useRef<HTMLElement | null>(null);
@@ -16,7 +17,6 @@ export default function App() {
   const [mode, setMode] = useState<TreeMode>('assembled');
   const [showPolaroids, setShowPolaroids] = useState(true);
   const [focusedId, setFocusedId] = useState<string | null>(null);
-  const [editorOpen, setEditorOpen] = useState(false);
   const [resetTrigger, setResetTrigger] = useState(0);
   const [gestureCommand, setGestureCommand] = useState<GestureCommand | null>(null);
   const [gestureUi, setGestureUi] = useState<GestureUiState>({
@@ -28,30 +28,16 @@ export default function App() {
   const { musicPlaying, autoplayBlocked, tryUnlockOnGesture, handleToggleMusic } =
     useBackgroundMusic(mainRef);
 
-  const {
-    polaroids,
-    editorNotice,
-    syncBusy,
-    handleUpdateCaption,
-    handleReplaceImage,
-    handleBatchImportFiles,
-    handleAddEmptyPolaroid,
-    handleRemovePolaroid,
-    handleRestoreOne,
-    handleRestoreAll,
-  } = usePolaroids(focusedId, setFocusedId);
-
   const focusedIndex = useMemo(
     () => (focusedId ? polaroids.findIndex((p) => p.id === focusedId) : -1),
-    [focusedId, polaroids]
+    [focusedId]
   );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (editorOpen) setEditorOpen(false);
-        else if (focusedId) setFocusedId(null);
-      } else if (!editorOpen && focusedId && polaroids.length > 1) {
+        setFocusedId(null);
+      } else if (focusedId && polaroids.length > 1) {
         if (e.key === 'ArrowRight') {
           setGestureCommand((prev) => ({ seq: (prev?.seq ?? 0) + 1, type: 'next_polaroid' }));
         } else if (e.key === 'ArrowLeft') {
@@ -61,7 +47,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editorOpen, focusedId, polaroids.length]);
+  }, [focusedId]);
 
   const handleToggleMode = () => {
     if (focusedId) setFocusedId(null);
@@ -268,21 +254,6 @@ export default function App() {
           </button>
         </nav>
       </main>
-
-      <PhotoEditorModal
-        open={editorOpen}
-        items={polaroids}
-        notice={editorNotice}
-        syncBusy={syncBusy}
-        onClose={() => setEditorOpen(false)}
-        onUpdateCaption={handleUpdateCaption}
-        onReplaceImage={(id, file) => void handleReplaceImage(id, file)}
-        onBatchImportFiles={(files) => void handleBatchImportFiles(files)}
-        onAddEmptyPolaroid={handleAddEmptyPolaroid}
-        onRemovePolaroid={handleRemovePolaroid}
-        onRestoreOne={handleRestoreOne}
-        onRestoreAll={handleRestoreAll}
-      />
     </div>
   );
 }
