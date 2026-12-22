@@ -66,10 +66,3 @@ export interface MediaPipeHandLandmarker {
   ) => { landmarks?: HandLandmark[][] };
   close: () => void;
 }
-
-export interface DriveFileEntry {
-  id: string;
-  name: string;
-  mimeType: string;
-  thumbnailLink?: string;
-}

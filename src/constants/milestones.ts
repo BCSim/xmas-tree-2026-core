@@ -4,9 +4,6 @@ export const MAX_POLAROIDS = 30;
 export const MAX_CAPTION_LENGTH = 36;
 export const MAX_IMAGE_DIM = 512;
 
-export const DEFAULT_DRIVE_FOLDER_ID = 'SOMETHING';
-export const DEFAULT_DRIVE_FOLDER_URL = `https://drive.google.com/drive/folders/${DEFAULT_DRIVE_FOLDER_ID}?usp=sharing`;
-
 export const IDB_NAME = 'xmas_tree_2026_db_v2';
 export const IDB_STORE = 'polaroids';
 export const IDB_KEY = 'items_v2';

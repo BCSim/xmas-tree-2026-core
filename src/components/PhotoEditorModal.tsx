@@ -1,7 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  DEFAULT_DRIVE_FOLDER_ID,
-  DEFAULT_DRIVE_FOLDER_URL,
   MAX_CAPTION_LENGTH,
   MAX_POLAROIDS,
   MILESTONE_PRESETS,
@@ -17,7 +15,6 @@ interface PhotoEditorModalProps {
   onUpdateCaption: (id: string, caption: string) => void;
   onReplaceImage: (id: string, file: File) => void;
   onBatchImportFiles: (files: File[]) => void;
-  onSyncGoogleDrive: (folderInput: string, apiKey: string) => void;
   onAddEmptyPolaroid: () => void;
   onRemovePolaroid: (id: string) => void;
   onRestoreOne: (id: string) => void;
@@ -33,15 +30,11 @@ export const PhotoEditorModal: React.FC<PhotoEditorModalProps> = ({
   onUpdateCaption,
   onReplaceImage,
   onBatchImportFiles,
-  onSyncGoogleDrive,
   onAddEmptyPolaroid,
   onRemovePolaroid,
   onRestoreOne,
   onRestoreAll,
 }) => {
-  const [drivePanelOpen, setDrivePanelOpen] = useState(false);
-  const [folderInput, setFolderInput] = useState(DEFAULT_DRIVE_FOLDER_ID);
-  const [apiKey, setApiKey] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'custom' | 'default'>('all');
   const [searchText, setSearchText] = useState('');
 
@@ -84,14 +77,6 @@ export const PhotoEditorModal: React.FC<PhotoEditorModalProps> = ({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <a
-              href={DEFAULT_DRIVE_FOLDER_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-full border border-[#d4af37]/35 px-3 py-1.5 text-[11px] tracking-wider text-[#e8d29c] transition hover:bg-[#d4af37]/15"
-            >
-              開啟 Drive 資料夾 ↗
-            </a>
             <button
               type="button"
               onClick={onRestoreAll}
@@ -148,18 +133,6 @@ export const PhotoEditorModal: React.FC<PhotoEditorModalProps> = ({
 
             <button
               type="button"
-              onClick={() => setDrivePanelOpen((v) => !v)}
-              className={`rounded-full border px-3.5 py-1.5 text-[11px] tracking-wider transition ${
-                drivePanelOpen
-                  ? 'border-[#f0cf78] bg-[#d4af37]/20 text-[#fff0c4]'
-                  : 'border-[#d4af37]/40 text-[#e8d29c] hover:bg-[#d4af37]/15'
-              }`}
-            >
-              Drive API 同步
-            </button>
-
-            <button
-              type="button"
               disabled={items.length >= MAX_POLAROIDS || syncBusy}
               onClick={onAddEmptyPolaroid}
               className="rounded-full border border-[#d4af37]/40 px-3.5 py-1.5 text-[11px] tracking-wider text-[#e8d29c] transition hover:bg-[#d4af37]/15 disabled:opacity-45"
@@ -198,38 +171,6 @@ export const PhotoEditorModal: React.FC<PhotoEditorModalProps> = ({
             />
           </div>
         </div>
-
-        {drivePanelOpen && (
-          <div className="border-b border-[#d4af37]/25 bg-[#072017] px-5 py-3 text-[11px] text-[#dfd1ad]">
-            <p className="leading-relaxed text-[#cbbd9f]">
-              若該 Google Drive 資料夾已設為「知道連結的任何人均可檢視」，請填入你的 Google Drive API v3 金鑰以直接下載最多 30 張原圖至瀏覽器本地：
-            </p>
-            <div className="mt-2.5 flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                value={folderInput}
-                onChange={(e) => setFolderInput(e.target.value)}
-                placeholder="資料夾 ID 或完整分享連結"
-                className="min-w-[200px] flex-1 rounded-md border border-[#d4af37]/30 bg-[#04140e] px-3 py-1.5 text-xs text-[#f6ead0] outline-none focus:border-[#f0cf78]"
-              />
-              <input
-                type="password"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-                placeholder="Google Drive API Key (AIza...)"
-                className="min-w-[200px] flex-1 rounded-md border border-[#d4af37]/30 bg-[#04140e] px-3 py-1.5 text-xs text-[#f6ead0] outline-none focus:border-[#f0cf78]"
-              />
-              <button
-                type="button"
-                disabled={syncBusy || !folderInput.trim() || !apiKey.trim()}
-                onClick={() => onSyncGoogleDrive(folderInput, apiKey)}
-                className="rounded-full bg-[#d4af37] px-4 py-1.5 text-xs font-medium tracking-wider text-[#051a12] transition hover:bg-[#e8c65e] disabled:opacity-50"
-              >
-                {syncBusy ? '同步中...' : '開始同步'}
-              </button>
-            </div>
-          </div>
-        )}
 
         {notice && (
           <div className="border-b border-amber-400/25 bg-amber-950/45 px-5 py-2 text-xs text-amber-200">

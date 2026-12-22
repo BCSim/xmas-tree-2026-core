@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { MAX_CAPTION_LENGTH, MAX_POLAROIDS, MILESTONE_PRESETS } from '../constants/milestones';
-import type { DriveFileEntry, PolaroidItem } from '../types/xmas';
+import type { PolaroidItem } from '../types/xmas';
 import { buildDefaultPolaroids, createMilestoneArtworkDataUrl } from '../utils/milestoneArtwork';
 import {
   clearPolaroidsStorage,
-  compressBlobToDataUrl,
   compressImageFile,
   loadPolaroidsAsync,
   savePolaroidsAsync,
@@ -12,7 +11,6 @@ import {
 import {
   extractCaptionFromFilename,
   extractDateLabelFromFilename,
-  extractFolderId,
   normalizeFilename,
 } from '../utils/treeMath';
 
@@ -157,107 +155,6 @@ export function usePolaroids(
     [persistUpdate, polaroids]
   );
 
-  const handleSyncGoogleDrive = useCallback(
-    async (folderInput: string, rawApiKey: string) => {
-      const folderId = extractFolderId(folderInput);
-      const apiKey = rawApiKey.trim();
-      if (!folderId || !apiKey) {
-        setEditorNotice('請填入有效的資料夾 ID／連結與 Google Drive API Key。');
-        return;
-      }
-
-      setSyncBusy(true);
-      setEditorNotice('正在讀取 Google Drive 資料夾清單...');
-
-      try {
-        const q = encodeURIComponent(
-          `'${folderId}' in parents and mimeType contains 'image/' and trashed = false`
-        );
-        const listUrl = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,mimeType,thumbnailLink)&pageSize=100&key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(listUrl);
-        if (!res.ok) {
-          throw new Error(
-            res.status === 403
-              ? 'API Key 權限不足或資料夾未設為公開檢視（HTTP 403）。'
-              : `讀取資料夾失敗（HTTP ${res.status}）。`
-          );
-        }
-
-        const data = (await res.json()) as { files?: DriveFileEntry[] };
-        const files = (data.files ?? [])
-          .sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant', { numeric: true }))
-          .slice(0, MAX_POLAROIDS);
-
-        if (files.length === 0) {
-          setEditorNotice('此資料夾內未找到可讀取的圖片檔案。');
-          return;
-        }
-
-        const presetByNorm = new Map(
-          MILESTONE_PRESETS.map((p) => [normalizeFilename(p.sourceFilename), p])
-        );
-        const results: PolaroidItem[] = [];
-        let downloaded = 0;
-
-        for (let i = 0; i < files.length; i += 4) {
-          const batch = files.slice(i, i + 4);
-          setEditorNotice(`正在下載並最佳化 Drive 圖片（${i + 1} / ${files.length}）...`);
-          const batchItems = await Promise.all(
-            batch.map(async (entry, offset): Promise<PolaroidItem | null> => {
-              const orderIdx = i + offset;
-              const mediaUrl = `https://www.googleapis.com/drive/v3/files/${entry.id}?alt=media&key=${encodeURIComponent(apiKey)}`;
-              const preset = presetByNorm.get(normalizeFilename(entry.name));
-              try {
-                const imgRes = await fetch(mediaUrl);
-                if (!imgRes.ok) throw new Error('download failed');
-                const blob = await imgRes.blob();
-                const dataUrl = await compressBlobToDataUrl(blob);
-                downloaded += 1;
-                return {
-                  id: preset?.id ?? `drv_${entry.id.slice(0, 10)}`,
-                  dateLabel: preset?.dateLabel ?? extractDateLabelFromFilename(entry.name),
-                  caption: preset?.defaultCaption ?? extractCaptionFromFilename(entry.name),
-                  sourceFilename: entry.name,
-                  theme: preset?.theme ?? 'community',
-                  imageDataUrl: dataUrl,
-                  isCustom: true,
-                };
-              } catch {
-                return {
-                  id: preset?.id ?? `drv_${entry.id.slice(0, 10)}`,
-                  dateLabel: preset?.dateLabel ?? extractDateLabelFromFilename(entry.name),
-                  caption: preset?.defaultCaption ?? extractCaptionFromFilename(entry.name),
-                  sourceFilename: entry.name,
-                  theme: preset?.theme ?? 'community',
-                  imageDataUrl: createMilestoneArtworkDataUrl(
-                    orderIdx + 1,
-                    preset?.dateLabel ?? extractDateLabelFromFilename(entry.name),
-                    preset?.defaultCaption ?? extractCaptionFromFilename(entry.name),
-                    preset?.theme ?? 'community',
-                    orderIdx + 1
-                  ),
-                  isCustom: false,
-                };
-              }
-            })
-          );
-          batchItems.forEach((it) => {
-            if (it) results.push(it);
-          });
-        }
-
-        if (focusedId && !results.some((r) => r.id === focusedId)) setFocusedId(null);
-        persistUpdate(results, `同步完成！已載入 ${downloaded} / ${files.length} 張真實 Google Drive 相片並儲存於本地。`);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Google Drive 同步失敗。';
-        setEditorNotice(`${msg} 若不便申請 API Key，也可直接點擊「匯入整個資料夾」離線匯入。`);
-      } finally {
-        setSyncBusy(false);
-      }
-    },
-    [focusedId, persistUpdate, setFocusedId]
-  );
-
   const handleAddEmptyPolaroid = useCallback(() => {
     if (polaroids.length >= MAX_POLAROIDS) return;
     const nextIdx = polaroids.length + 1;
@@ -332,7 +229,6 @@ export function usePolaroids(
     handleUpdateCaption,
     handleReplaceImage,
     handleBatchImportFiles,
-    handleSyncGoogleDrive,
     handleAddEmptyPolaroid,
     handleRemovePolaroid,
     handleRestoreOne,

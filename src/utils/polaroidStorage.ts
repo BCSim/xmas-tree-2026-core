@@ -142,9 +142,9 @@ export async function clearPolaroidsStorage(): Promise<void> {
   }
 }
 
-export function compressBlobToDataUrl(blob: Blob): Promise<string> {
+export function compressImageFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(file);
     const img = new Image();
     img.onerror = () => {
       URL.revokeObjectURL(url);
@@ -169,8 +169,4 @@ export function compressBlobToDataUrl(blob: Blob): Promise<string> {
     };
     img.src = url;
   });
-}
-
-export function compressImageFile(file: File): Promise<string> {
-  return compressBlobToDataUrl(file);
 }

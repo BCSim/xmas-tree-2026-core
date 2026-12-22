@@ -35,7 +35,6 @@ export default function App() {
     handleUpdateCaption,
     handleReplaceImage,
     handleBatchImportFiles,
-    handleSyncGoogleDrive,
     handleAddEmptyPolaroid,
     handleRemovePolaroid,
     handleRestoreOne,
@@ -279,7 +278,6 @@ export default function App() {
         onUpdateCaption={handleUpdateCaption}
         onReplaceImage={(id, file) => void handleReplaceImage(id, file)}
         onBatchImportFiles={(files) => void handleBatchImportFiles(files)}
-        onSyncGoogleDrive={(folder, key) => void handleSyncGoogleDrive(folder, key)}
         onAddEmptyPolaroid={handleAddEmptyPolaroid}
         onRemovePolaroid={handleRemovePolaroid}
         onRestoreOne={handleRestoreOne}

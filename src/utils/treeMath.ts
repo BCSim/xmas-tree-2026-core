@@ -62,9 +62,3 @@ export function extractCaptionFromFilename(name: string): string {
   const base = name.replace(/\.[^.]+\$/, '').replace(/^\d{6,8}\s*[_-]?\s*/, '').trim();
   return (base || '里程碑時刻').slice(0, MAX_CAPTION_LENGTH);
 }
-
-export function extractFolderId(input: string): string {
-  const trimmed = input.trim();
-  const match = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/);
-  return match ? match[1] : trimmed;
-}
