@@ -39,25 +39,18 @@ export const ChristmasTreeCanvas: React.FC<ChristmasTreeCanvasProps> = ({
   const [contextLost, setContextLost] = useState(false);
 
   const modeRef = useRef<TreeMode>(mode);
-  const polaroidsRef = useRef<PolaroidItem[]>(polaroids);
   const showPolaroidsRef = useRef<boolean>(showPolaroids);
   const focusedIdRef = useRef<string | null>(focusedId);
   const onSelectRef = useRef(onSelectPolaroid);
 
   const controlsRef = useRef<OrbitControls | null>(null);
-  const syncPolaroidsRef = useRef<((items: PolaroidItem[]) => void) | null>(null);
   const resetCameraRef = useRef<(() => void) | null>(null);
   const handleGestureCommandRef = useRef<((type: GestureCommand['type']) => void) | null>(null);
 
   modeRef.current = mode;
-  polaroidsRef.current = polaroids;
   showPolaroidsRef.current = showPolaroids;
   focusedIdRef.current = focusedId;
   onSelectRef.current = onSelectPolaroid;
-
-  useEffect(() => {
-    syncPolaroidsRef.current?.(polaroids);
-  }, [polaroids]);
 
   useEffect(() => {
     if (controlsRef.current) controlsRef.current.enabled = !focusedId;
@@ -181,10 +174,9 @@ export const ChristmasTreeCanvas: React.FC<ChristmasTreeCanvasProps> = ({
 
     const polaroidsMgr = createPolaroidManager(
       scene,
-      Math.min(renderer.capabilities.getMaxAnisotropy(), 4)
+      Math.min(renderer.capabilities.getMaxAnisotropy(), 4),
+      polaroids
     );
-    polaroidsMgr.sync(polaroidsRef.current);
-    syncPolaroidsRef.current = polaroidsMgr.sync;
 
     const pickFrontMostPolaroidId = (): string | null => {
       const cards = polaroidsMgr.getCards();
@@ -446,7 +438,6 @@ export const ChristmasTreeCanvas: React.FC<ChristmasTreeCanvasProps> = ({
 
     return () => {
       cancelAnimationFrame(rafId);
-      syncPolaroidsRef.current = null;
       resetCameraRef.current = null;
       handleGestureCommandRef.current = null;
       controlsRef.current = null;
@@ -471,7 +462,7 @@ export const ChristmasTreeCanvas: React.FC<ChristmasTreeCanvasProps> = ({
       renderer.dispose();
       if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);
     };
-  }, [handOrbitRef]);
+  }, [handOrbitRef, polaroids]);
 
   return (
     <div ref={containerRef} className="relative h-full w-full touch-none">
