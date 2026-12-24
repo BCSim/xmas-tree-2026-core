@@ -3,7 +3,6 @@ import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
 import {
   GESTURE_LABELS,
   HAND_LANDMARKER_MODEL_URL,
-  // MEDIAPIPE_BUNDLE_URL,
   MEDIAPIPE_WASM_URL,
 } from '../constants/milestones';
 import type {
@@ -127,45 +126,6 @@ export const CameraPane: React.FC<CameraPaneProps> = ({
   }, [stopHandTracking]);
 
   const startHandTracking = useCallback(
-    // async (sessionId: number) => {
-    //   updateTrackingState({ status: 'loading', gesture: 'none', handDetected: false });
-    //   try {
-    //     // @ts-ignore - Dynamic ESM MediaPipe bundle
-    //     const mp = await import(/* @vite-ignore */ /* webpackIgnore: true */ MEDIAPIPE_BUNDLE_URL);
-    //     if (sessionIdRef.current !== sessionId) return;
-
-    //     const { FilesetResolver, HandLandmarker } = mp;
-    //     const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_URL);
-    //     if (sessionIdRef.current !== sessionId) return;
-
-    //     let landmarker: MediaPipeHandLandmarker;
-    //     try {
-    //       landmarker = await HandLandmarker.createFromOptions(vision, {
-    //         baseOptions: { modelAssetPath: HAND_LANDMARKER_MODEL_URL, delegate: 'GPU' },
-    //         runningMode: 'VIDEO',
-    //         numHands: 1,
-    //         minHandDetectionConfidence: 0.6,
-    //         minHandPresenceConfidence: 0.55,
-    //         minTrackingConfidence: 0.5,
-    //       });
-    //     } catch {
-    //       landmarker = await HandLandmarker.createFromOptions(vision, {
-    //         baseOptions: { modelAssetPath: HAND_LANDMARKER_MODEL_URL, delegate: 'CPU' },
-    //         runningMode: 'VIDEO',
-    //         numHands: 1,
-    //         minHandDetectionConfidence: 0.6,
-    //         minHandPresenceConfidence: 0.55,
-    //         minTrackingConfidence: 0.5,
-    //       });
-    //     }
-
-    //     if (sessionIdRef.current !== sessionId) {
-    //       landmarker.close();
-    //       return;
-    //     }
-
-    //     const startHandTracking = useCallback(
-
     async (sessionId: number) => {
       updateTrackingState({ status: 'loading', gesture: 'none', handDetected: false });
       try {

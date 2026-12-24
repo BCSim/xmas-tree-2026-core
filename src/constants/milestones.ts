@@ -2,13 +2,6 @@ import type { HandGestureType, MilestonePreset } from '../types/xmas';
 
 export const MAX_POLAROIDS = 30;
 
-export const MEDIAPIPE_BUNDLE_URL =
-  'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/vision_bundle.mjs';
-// export const MEDIAPIPE_WASM_URL =
-//   'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/wasm';
-// export const HAND_LANDMARKER_MODEL_URL =
-//   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
-
 export const HAND_LANDMARKER_MODEL_URL = `${import.meta.env.BASE_URL}models/hand_landmarker.task`;
 export const MEDIAPIPE_WASM_URL = `${import.meta.env.BASE_URL}mediapipe/wasm`;
 
