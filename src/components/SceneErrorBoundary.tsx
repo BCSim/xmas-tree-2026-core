@@ -16,11 +16,11 @@ export class SceneErrorBoundary extends Component<
   }
 
   static getDerivedStateFromError(error: Error): SceneErrorBoundaryState {
-    return { hasError: true, message: error.message || '3D 場景載入異常' };
+    return { hasError: true, message: error.message || '3D 场景加载异常' };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('3D 場景異常:', error, info);
+    console.error('3D 场景异常:', error, info);
   }
 
   render() {
@@ -28,14 +28,14 @@ export class SceneErrorBoundary extends Component<
       return (
         <div className="flex h-full w-full flex-col items-center justify-center bg-[#03110c] px-6 text-center text-[#f4e4bd]">
           <div className="rounded-xl border border-[#d4af37]/40 bg-[#061e15]/80 p-6 backdrop-blur-md">
-            <p className="text-base font-medium tracking-wider">3D 聖誕樹場景暫時無法顯示</p>
+            <p className="text-base font-medium tracking-wider">3D 圣诞树场景暂时无法显示</p>
             <p className="mt-2 text-xs text-[#c7b999]">{this.state.message}</p>
             <button
               type="button"
               onClick={() => this.setState({ hasError: false, message: '' })}
               className="mt-4 rounded-full border border-[#d4af37]/60 px-5 py-2 text-xs tracking-wider text-[#f4e4bd] transition hover:bg-[#d4af37]/20"
             >
-              重新載入
+              重新加载
             </button>
           </div>
         </div>

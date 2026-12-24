@@ -126,37 +126,37 @@ export default function App() {
           <div className="mt-1.5 flex items-center gap-2.5">
             <span className="inline-block h-px w-6 bg-[#d4af37]/70" />
             {/* <p className="text-[11px] tracking-[0.18em] text-[#dfd1ad] sm:text-xs">
-              HKGAI 祝大家聖誕快樂
+              祝大家圣诞快乐
             </p> */}
           </div>
         </header>
 
         <section className="pointer-events-none absolute right-6 bottom-6 z-10 hidden min-w-[176px] flex-col gap-1.5 rounded-xl border border-[#d4af37]/30 bg-[#04140e]/68 px-3.5 py-2.5 text-[11px] tracking-wide text-[#e8dbc0] backdrop-blur-md sm:flex sm:right-8 sm:bottom-7">
           <div className="flex items-center justify-between gap-4">
-            <span className="text-[#afa386]">狀態</span>
+            <span className="text-[#afa386]">状态</span>
             <span className="font-medium text-[#f5df9c]">{mode === 'assembled' ? '聚合' : '散落'}</span>
           </div>
           <div className="flex items-center justify-between gap-4">
             <span className="text-[#afa386]">拍立得</span>
-            <span>{showPolaroids ? `已顯示 ${polaroids.length} / ${MAX_POLAROIDS}` : '已隱藏'}</span>
+            <span>{showPolaroids ? `已显示 ${polaroids.length} / ${MAX_POLAROIDS}` : '已隐藏'}</span>
           </div>
           <div className="flex items-center justify-between gap-4">
-            <span className="text-[#afa386]">手勢</span>
+            <span className="text-[#afa386]">手势</span>
             <span className={gestureUi.status === 'ready' && gestureUi.handDetected ? 'text-[#f5df9c]' : ''}>
               {gestureUi.status === 'idle'
-                ? '未開啟'
+                ? '未开启'
                 : gestureUi.status === 'loading'
-                ? '載入中'
+                ? '加载中'
                 : gestureUi.status === 'error'
-                ? '暫不可用'
+                ? '暂不可用'
                 : gestureUi.handDetected
                 ? GESTURE_LABELS[gestureUi.gesture]
-                : '待偵測'}
+                : '待检测'}
             </span>
           </div>
           {gestureUi.status === 'ready' && (
             <div className="mt-0.5 border-t border-[#d4af37]/20 pt-1 text-[10px] leading-relaxed text-[#b9ab8a]">
-              ✊ 聚合 · 🖐 散落/轉動 · 👌 放大 · ✌️ 下一張
+              ✊ 聚合 · 🖐 散落/转动 · 👌 放大 · ✌️ 下一张
             </div>
           )}
           {focusedIndex >= 0 && (
@@ -169,32 +169,24 @@ export default function App() {
           )}
         </section>
 
-        {/* <div className="pointer-events-none absolute right-6 top-6 z-10 flex items-center gap-2 rounded-xl border border-[#d4af37]/30 bg-[#04140e]/68 px-3.5 py-2 backdrop-blur-md sm:right-8 sm:top-7">
-          <img
-            src={`${import.meta.env.BASE_URL}logo.png`}
-            alt="HKGAI Logo"
-            className="h-7 w-auto object-contain sm:h-8"
-          />
-        </div> */}
-
         {focusedIndex >= 0 && (
           <div className="absolute bottom-[74px] left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#d4af37]/38 bg-[#04140e]/82 px-2.5 py-1 text-[11px] tracking-wider text-[#f0dfaf] backdrop-blur-md">
             <button
               type="button"
               onClick={() => setGestureCommand((prev) => ({ seq: (prev?.seq ?? 0) + 1, type: 'prev_polaroid' }))}
               className="rounded-full px-2 py-0.5 transition hover:bg-[#d4af37]/20"
-              aria-label="上一張"
+              aria-label="上一张"
             >
               ‹
             </button>
             <span className="pointer-events-none px-1">
-              {focusedIndex + 1} / {polaroids.length} · 點擊空白處或 Esc 收回
+              {focusedIndex + 1} / {polaroids.length} · 点击空白处或 Esc 收回
             </span>
             <button
               type="button"
               onClick={() => setGestureCommand((prev) => ({ seq: (prev?.seq ?? 0) + 1, type: 'next_polaroid' }))}
               className="rounded-full px-2 py-0.5 transition hover:bg-[#d4af37]/20"
-              aria-label="下一張"
+              aria-label="下一张"
             >
               ›
             </button>
@@ -221,7 +213,7 @@ export default function App() {
             onClick={handleTogglePolaroids}
             className="rounded-full px-3.5 py-2 text-[11px] font-medium tracking-wider text-[#f4e4bd] transition hover:bg-[#d4af37]/18 sm:px-4 sm:text-xs"
           >
-            {showPolaroids ? '隱藏照片' : '顯示照片'}
+            {showPolaroids ? '隐藏照片' : '显示照片'}
           </button>
 
           <span className="hidden h-4 w-px bg-[#d4af37]/25 sm:inline-block" />
@@ -234,7 +226,7 @@ export default function App() {
             }}
             className="rounded-full px-3.5 py-2 text-[11px] font-medium tracking-wider text-[#e6d5a9] transition hover:bg-[#d4af37]/18 sm:px-4 sm:text-xs"
           >
-            重置視角
+            重置视角
           </button>
 
           <span className="hidden h-4 w-px bg-[#d4af37]/25 sm:inline-block" />
@@ -250,7 +242,7 @@ export default function App() {
                 : 'text-[#f4e4bd] hover:bg-[#d4af37]/18'
             }`}
           >
-            {musicPlaying ? '暫停音樂' : autoplayBlocked ? '點此播放音樂' : '背景音樂'}
+            {musicPlaying ? '暂停音乐' : autoplayBlocked ? '点此播放音乐' : '背景音乐'}
           </button>
         </nav>
       </main>

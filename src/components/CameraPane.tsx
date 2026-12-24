@@ -24,7 +24,7 @@ const ASPECT_RATIOS: Record<Exclude<CameraAspectMode, 'cover'>, number> = {
 };
 
 const ASPECT_LABELS: Record<CameraAspectMode, string> = {
-  cover: '鋪滿',
+  cover: '铺满',
   '16:9': '16:9',
   '4:3': '4:3',
   '1:1': '1:1',
@@ -186,7 +186,7 @@ export const CameraPane: React.FC<CameraPaneProps> = ({
         try {
           landmarker = await createWithDelegate('GPU');
         } catch (gpuErr) {
-          console.warn('GPU 手勢模型初始化失敗，改用 CPU:', gpuErr);
+          console.warn('GPU 手势模型初始化失败，改用 CPU:', gpuErr);
           landmarker = await createWithDelegate('CPU');
         }
 
@@ -307,13 +307,13 @@ export const CameraPane: React.FC<CameraPaneProps> = ({
 
         detectLoop();
       } catch (err) {
-        console.warn('手勢模型載入失敗:', err);
+        console.warn('手势模型加载失败:', err);
         if (sessionIdRef.current === sessionId) {
           updateTrackingState({
             status: 'error',
             gesture: 'none',
             handDetected: false,
-            message: '手勢模型暫不可用，攝像頭畫面仍可使用。',
+            message: '手势模型暂不可用，摄像头画面仍可使用。',
           });
         }
       }
@@ -324,7 +324,7 @@ export const CameraPane: React.FC<CameraPaneProps> = ({
   const startCamera = useCallback(async () => {
     setErrorMsg(null);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setErrorMsg('目前環境不支持攝像頭存取（請使用 HTTPS 或現代瀏覽器）。');
+      setErrorMsg('目前环境不支持摄像头访问（请使用 HTTPS 或现代浏览器）。');
       return;
     }
     setLoading(true);
@@ -348,11 +348,11 @@ export const CameraPane: React.FC<CameraPaneProps> = ({
     } catch (err) {
       const e = err as DOMException;
       if (e?.name === 'NotAllowedError') {
-        setErrorMsg('攝像頭權限已被拒絕，請在瀏覽器設定中允許存取後重試。');
+        setErrorMsg('摄像头权限已被拒绝，请在浏览器设置中允许访问后重试。');
       } else if (e?.name === 'NotFoundError') {
-        setErrorMsg('未偵測到可用的攝像頭設備。');
+        setErrorMsg('未检测到可用的摄像头设备。');
       } else {
-        setErrorMsg('無法開啓攝像頭，請確認環境支持 HTTPS 並檢查設備狀態。');
+        setErrorMsg('无法开启摄像头，请确认环境支持 HTTPS 并检查设备状态。');
       }
     } finally {
       setLoading(false);
@@ -396,12 +396,12 @@ export const CameraPane: React.FC<CameraPaneProps> = ({
           />
           <span>
             {trackingState.status === 'loading'
-              ? '手勢模型載入中...'
+              ? '手势模型加载中...'
               : trackingState.status === 'error'
-              ? trackingState.message || '手勢模型暫不可用'
+              ? trackingState.message || '手势模型暂不可用'
               : trackingState.handDetected
               ? GESTURE_LABELS[trackingState.gesture]
-              : '請將手掌置於鏡頭前'}
+              : '请将手掌置于镜头前'}
           </span>
         </div>
       )}
@@ -418,7 +418,7 @@ export const CameraPane: React.FC<CameraPaneProps> = ({
               <path d="M23 7l-7 5 7 5V7z" />
               <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
             </svg>
-            <span>{loading ? '正在開啓...' : '開啓攝像頭'}</span>
+            <span>{loading ? '正在开启...' : '开启摄像头'}</span>
           </button>
 
           {errorMsg && (
@@ -429,7 +429,7 @@ export const CameraPane: React.FC<CameraPaneProps> = ({
                 onClick={() => void startCamera()}
                 className="mt-2 rounded-full border border-amber-300/50 px-3 py-1 text-[10px] tracking-wider text-amber-100 transition hover:bg-amber-300/15"
               >
-                重試
+                重试
               </button>
             </div>
           )}
@@ -441,18 +441,18 @@ export const CameraPane: React.FC<CameraPaneProps> = ({
           <button
             type="button"
             onClick={handleCycleAspect}
-            title="切換畫幅比例"
+            title="切换画幅比例"
             className="rounded-full border border-[#d4af37]/50 bg-[#04140e]/78 px-2.5 py-1 text-[10px] font-medium tracking-wider text-[#f4e4bd] backdrop-blur-md transition hover:border-[#f2d079] hover:bg-[#0b3123]/90"
           >
-            畫幅 {ASPECT_LABELS[aspectMode]}
+            画幅 {ASPECT_LABELS[aspectMode]}
           </button>
           <button
             type="button"
             onClick={stopStream}
-            title="關閉攝像頭"
+            title="关闭摄像头"
             className="rounded-full border border-[#d4af37]/50 bg-[#04140e]/78 px-2.5 py-1 text-[10px] font-medium tracking-wider text-[#f4e4bd] backdrop-blur-md transition hover:border-red-300/70 hover:bg-red-950/60 hover:text-red-100"
           >
-            關閉
+            关闭
           </button>
         </div>
       )}

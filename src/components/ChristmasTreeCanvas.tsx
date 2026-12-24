@@ -468,7 +468,7 @@ export const ChristmasTreeCanvas: React.FC<ChristmasTreeCanvasProps> = ({
     <div ref={containerRef} className="relative h-full w-full touch-none">
       {contextLost && (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#03110c]/80 text-sm tracking-wider text-[#f4e4bd]">
-          WebGL 圖形上下文中斷，正在嘗試恢復…
+          WebGL 图形上下文中断，正在尝试恢复…
         </div>
       )}
     </div>

@@ -22,12 +22,12 @@ export const HAND_CONNECTIONS: readonly [number, number][] = [
 ];
 
 export const GESTURE_LABELS: Record<HandGestureType, string> = {
-  none: '追蹤中',
+  none: '追踪中',
   fist: '✊ 握拳 · 聚合',
-  open_palm: '🖐 張開 · 散落/旋轉',
+  open_palm: '🖐 张开 · 散落/旋转',
   pinch: '👌 捏合 · 放大/收回',
-  victory: '✌️ 比耶 · 下一張',
-  point: '☝️ 指點 · 旋轉視角',
+  victory: '✌️ 比耶 · 下一张',
+  point: '☝️ 指点 · 旋转视角',
 };
 
 export const TREE_BASE_Y = -3.1;

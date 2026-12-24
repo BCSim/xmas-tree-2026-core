@@ -230,7 +230,7 @@ export function createMilestoneArtworkDataUrl(
   ctx.fillText(dateLabel, size / 2, 326);
 
   ctx.fillStyle = '#fff5dc';
-  ctx.font = '600 25px "PingFang TC", "Microsoft JhengHei", "Noto Serif TC", Georgia, serif';
+  ctx.font = '600 25px "PingFang SC", "Microsoft YaHei", "Noto Serif SC", Georgia, serif';
   const lines = wrapCanvasText(ctx, caption, size - 72);
   lines.forEach((line, idx) => {
     const lineY = lines.length === 1 ? 372 : 362 + idx * 32;
@@ -314,10 +314,10 @@ export function renderPolaroidFrontCanvas(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   let fontSize = 26;
-  ctx.font = `600 ${fontSize}px "PingFang TC", "Microsoft JhengHei", "Noto Serif TC", Georgia, serif`;
+  ctx.font = `600 ${fontSize}px "PingFang SC", "Microsoft YaHei", "Noto Serif SC", Georgia, serif`;
   while (fontSize > 16 && ctx.measureText(safeText).width > photoSize - 10) {
     fontSize -= 2;
-    ctx.font = `600 ${fontSize}px "PingFang TC", "Microsoft JhengHei", "Noto Serif TC", Georgia, serif`;
+    ctx.font = `600 ${fontSize}px "PingFang SC", "Microsoft YaHei", "Noto Serif SC", Georgia, serif`;
   }
   const footerCenterY = padTop + photoSize + (h - padTop - photoSize) / 2;
   ctx.fillText(safeText, w / 2, footerCenterY - 8);
