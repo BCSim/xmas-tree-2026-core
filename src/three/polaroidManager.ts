@@ -8,7 +8,11 @@ import {
   TREE_HEIGHT,
 } from '../constants/milestones';
 import type { PolaroidItem } from '../types/xmas';
-import { createMilestoneArtworkDataUrl, renderPolaroidFrontCanvas } from '../utils/milestoneArtwork';
+import {
+  createMilestoneArtworkDataUrl,
+  getCardHeight,
+  renderPolaroidFrontCanvas,
+} from '../utils/milestoneArtwork';
 import { loadThumbnail } from '../utils/photoVault';
 import { computePolaroidSlotLayout, getTreeRadiusAtRatio } from '../utils/treeMath';
 
@@ -17,6 +21,8 @@ export interface CardHandle {
   item: PolaroidItem;
   group: THREE.Group;
   clips: THREE.Object3D[];
+  /** CARD_HEIGHT, or less when the card has no caption. */
+  height: number;
   canvas: HTMLCanvasElement;
   texture: THREE.CanvasTexture;
   frontMat: THREE.MeshStandardMaterial;
@@ -60,8 +66,6 @@ export function createPolaroidManager(
   const createCardHandle = (item: PolaroidItem, idx: number): CardHandle => {
     const group = new THREE.Group();
     const canvas = document.createElement('canvas');
-    canvas.width = 448;
-    canvas.height = 546;
     renderPolaroidFrontCanvas(canvas, null, item.caption, item.dateLabel);
 
     const texture = new THREE.CanvasTexture(canvas);
@@ -77,29 +81,33 @@ export function createPolaroidManager(
       emissiveIntensity: 0.28,
     });
 
+    const height = getCardHeight(item.caption, item.dateLabel);
+
     const bodyMesh = new THREE.Mesh(cardBodyGeo, cardPaperMat);
+    bodyMesh.scale.y = height / CARD_HEIGHT;
     bodyMesh.userData.polaroidId = item.id;
     group.add(bodyMesh);
 
     const frontMesh = new THREE.Mesh(cardFaceGeo, frontMat);
     frontMesh.position.z = CARD_DEPTH / 2 + 0.002;
+    frontMesh.scale.y = height / CARD_HEIGHT;
     frontMesh.userData.polaroidId = item.id;
     group.add(frontMesh);
 
     const clipFront = new THREE.Mesh(clipWoodGeo, woodMat);
-    clipFront.position.set(0, CARD_HEIGHT / 2 + 0.028, 0.015);
+    clipFront.position.set(0, height / 2 + 0.028, 0.015);
     clipFront.rotation.x = -0.05;
     clipFront.userData.polaroidId = item.id;
     group.add(clipFront);
 
     const clipBack = new THREE.Mesh(clipWoodGeo, woodMat);
-    clipBack.position.set(0, CARD_HEIGHT / 2 + 0.028, -0.015);
+    clipBack.position.set(0, height / 2 + 0.028, -0.015);
     clipBack.rotation.x = 0.05;
     clipBack.userData.polaroidId = item.id;
     group.add(clipBack);
 
     const clipSpring = new THREE.Mesh(clipSpringGeo, springMat);
-    clipSpring.position.set(0, CARD_HEIGHT / 2 + 0.036, 0);
+    clipSpring.position.set(0, height / 2 + 0.036, 0);
     clipSpring.rotation.y = Math.PI / 2;
     clipSpring.userData.polaroidId = item.id;
     group.add(clipSpring);
@@ -110,6 +118,7 @@ export function createPolaroidManager(
       item,
       group,
       clips: [clipFront, clipBack, clipSpring],
+      height,
       canvas,
       texture,
       frontMat,

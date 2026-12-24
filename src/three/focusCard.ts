@@ -16,14 +16,16 @@ const FILL = 0.85; // share of the largest possible size that the card takes
  * that fits there, and smaller still if needed to clear the camera preview.
  * `distance` is in front of the camera and `lift` is upwards, both in world units.
  */
-export function getFocusPose(camera: THREE.PerspectiveCamera, container: HTMLElement) {
+export function getFocusPose(camera: THREE.PerspectiveCamera, container: HTMLElement, cardHeight: number) {
   const area = container.getBoundingClientRect();
   const width = Math.max(area.width, 1);
   const height = Math.max(area.height, 1);
 
-  const totalHeight = CARD_HEIGHT + CLIP_OVERHANG;
+  const totalHeight = cardHeight + CLIP_OVERHANG;
+  // Sized as for a captioned card, so the photo is as large with or without one
   const preferred =
-    FILL * Math.min((width * 0.92) / CARD_WIDTH, (height - TOP_MARGIN - BAR_CLEARANCE) / totalHeight);
+    FILL *
+    Math.min((width * 0.92) / CARD_WIDTH, (height - TOP_MARGIN - BAR_CLEARANCE) / (CARD_HEIGHT + CLIP_OVERHANG));
   const fit = (sideInset: number, bottomInset: number) => ({
     bottomInset,
     pxPerUnit: Math.min(
@@ -84,7 +86,9 @@ export function createFocusLayer(envMap: THREE.Texture, maxAnisotropy: number) {
       toneMapped: false,
     });
     const group = new THREE.Group();
-    group.add(new THREE.Mesh(faceGeo, material));
+    const face = new THREE.Mesh(faceGeo, material);
+    face.scale.y = card.height / CARD_HEIGHT;
+    group.add(face);
     for (const clip of card.clips) {
       const copy = clip.clone();
       copy.position.y += CLIP_RAISE;

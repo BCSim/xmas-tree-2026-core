@@ -378,7 +378,7 @@ export const ChristmasTreeCanvas: React.FC<ChristmasTreeCanvasProps> = ({
         const isHovered = hoveredId === card.id && !activeFocusedId;
 
         if (isFocused && isVisible) {
-          const pose = getFocusPose(camera, container);
+          const pose = getFocusPose(camera, container, card.height);
           camera.getWorldDirection(tmpCamDir);
           tmpCamUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
           tmpTargetPos

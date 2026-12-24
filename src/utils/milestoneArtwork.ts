@@ -1,4 +1,4 @@
-import { MILESTONE_PRESETS } from '../constants/milestones';
+import { CARD_HEIGHT, MILESTONE_PRESETS } from '../constants/milestones';
 import type { MilestoneTheme, PolaroidItem } from '../types/xmas';
 import { createSeededRandom } from './treeMath';
 
@@ -256,6 +256,19 @@ export function buildDefaultPolaroids(): PolaroidItem[] {
   }));
 }
 
+// Card heights in canvas pixels, for a card 448 wide. The plain one is just the photo
+// and its border: 26 above, 400 of photo, 26 below.
+const CAPTIONED_HEIGHT = 546;
+const PLAIN_HEIGHT = 452;
+
+/** A caption of only spaces counts as none. */
+const hasFooter = (caption: string, dateLabel: string) => Boolean(caption.trim() || dateLabel.trim());
+
+/** The card's height in the scene: shorter when there is no caption or date to write. */
+export function getCardHeight(caption: string, dateLabel: string) {
+  return hasFooter(caption, dateLabel) ? CARD_HEIGHT : (CARD_HEIGHT * PLAIN_HEIGHT) / CAPTIONED_HEIGHT;
+}
+
 export function renderPolaroidFrontCanvas(
   canvas: HTMLCanvasElement,
   img: HTMLImageElement | null,
@@ -263,9 +276,9 @@ export function renderPolaroidFrontCanvas(
   dateLabel: string,
   scale = 1
 ) {
-  // Everything below is drawn on a 448 x 546 card, then multiplied by `scale`.
+  // Everything below is drawn on a card 448 wide, then multiplied by `scale`.
   const w = 448;
-  const h = 546;
+  const h = hasFooter(caption, dateLabel) ? CAPTIONED_HEIGHT : PLAIN_HEIGHT;
   const pixelWidth = Math.round(w * scale);
   const pixelHeight = Math.round(h * scale);
   if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
@@ -314,20 +327,25 @@ export function renderPolaroidFrontCanvas(
   ctx.lineWidth = 2;
   ctx.strokeRect(padX, padTop, photoSize, photoSize);
 
-  const safeText = caption || 'Merry Christmas';
-  ctx.fillStyle = '#36291a';
+  if (!hasFooter(caption, dateLabel)) return;
+
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  let fontSize = 26;
-  ctx.font = `600 ${fontSize}px "PingFang SC", "Microsoft YaHei", "Noto Serif SC", Georgia, serif`;
-  while (fontSize > 16 && ctx.measureText(safeText).width > photoSize - 10) {
-    fontSize -= 2;
+
+  const text = caption.trim();
+  if (text) {
+    ctx.fillStyle = '#36291a';
+    let fontSize = 26;
     ctx.font = `600 ${fontSize}px "PingFang SC", "Microsoft YaHei", "Noto Serif SC", Georgia, serif`;
+    while (fontSize > 16 && ctx.measureText(text).width > photoSize - 10) {
+      fontSize -= 2;
+      ctx.font = `600 ${fontSize}px "PingFang SC", "Microsoft YaHei", "Noto Serif SC", Georgia, serif`;
+    }
+    const footerCenterY = padTop + photoSize + (h - padTop - photoSize) / 2;
+    ctx.fillText(text, w / 2, footerCenterY - 8);
   }
-  const footerCenterY = padTop + photoSize + (h - padTop - photoSize) / 2;
-  ctx.fillText(safeText, w / 2, footerCenterY - 8);
 
   ctx.fillStyle = 'rgba(155, 114, 34, 0.78)';
   ctx.font = '600 13px Georgia, serif';
-  if (dateLabel) ctx.fillText(dateLabel, w / 2, h - 22);
+  if (dateLabel.trim()) ctx.fillText(dateLabel.trim(), w / 2, h - 22);
 }
