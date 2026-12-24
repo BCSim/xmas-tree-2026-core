@@ -47,11 +47,3 @@ export interface PolaroidItem {
   fullUrl: string;
   theme: MilestoneTheme;
 }
-
-export interface MediaPipeHandLandmarker {
-  detectForVideo: (
-    video: HTMLVideoElement,
-    timestampMs: number
-  ) => { landmarks?: HandLandmark[][] };
-  close: () => void;
-}

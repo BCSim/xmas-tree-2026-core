@@ -6,6 +6,7 @@ import { useBackgroundMusic } from './hooks/useBackgroundMusic';
 import { SceneErrorBoundary } from './components/SceneErrorBoundary';
 import { ChristmasTreeCanvas } from './components/ChristmasTreeCanvas';
 import { CameraPane } from './components/CameraPane';
+import { preloadHandLandmarker } from './utils/handLandmarker';
 import { buildDefaultPolaroids } from './utils/milestoneArtwork';
 
 const polaroids = buildDefaultPolaroids();
@@ -99,6 +100,7 @@ export default function App() {
             resetTrigger={resetTrigger}
             handOrbitRef={handOrbitRef}
             gestureCommand={gestureCommand}
+            onReady={preloadHandLandmarker}
           />
         </SceneErrorBoundary>
 

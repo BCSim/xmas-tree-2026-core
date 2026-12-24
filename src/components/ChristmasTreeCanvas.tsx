@@ -24,6 +24,8 @@ interface ChristmasTreeCanvasProps {
   resetTrigger: number;
   handOrbitRef: React.MutableRefObject<{ dTheta: number; dPhi: number }>;
   gestureCommand: GestureCommand | null;
+  /** Called once the tree is on screen and the thumbnails have loaded or failed. */
+  onReady?: () => void;
 }
 
 export const ChristmasTreeCanvas: React.FC<ChristmasTreeCanvasProps> = ({
@@ -35,6 +37,7 @@ export const ChristmasTreeCanvas: React.FC<ChristmasTreeCanvasProps> = ({
   resetTrigger,
   handOrbitRef,
   gestureCommand,
+  onReady,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [contextLost, setContextLost] = useState(false);
@@ -43,6 +46,7 @@ export const ChristmasTreeCanvas: React.FC<ChristmasTreeCanvasProps> = ({
   const showPolaroidsRef = useRef<boolean>(showPolaroids);
   const focusedIdRef = useRef<string | null>(focusedId);
   const onSelectRef = useRef(onSelectPolaroid);
+  const onReadyRef = useRef(onReady);
 
   const controlsRef = useRef<OrbitControls | null>(null);
   const resetCameraRef = useRef<(() => void) | null>(null);
@@ -52,6 +56,10 @@ export const ChristmasTreeCanvas: React.FC<ChristmasTreeCanvasProps> = ({
   showPolaroidsRef.current = showPolaroids;
   focusedIdRef.current = focusedId;
   onSelectRef.current = onSelectPolaroid;
+
+  useEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
 
   useEffect(() => {
     if (controlsRef.current) controlsRef.current.enabled = !focusedId;
@@ -439,7 +447,18 @@ export const ChristmasTreeCanvas: React.FC<ChristmasTreeCanvasProps> = ({
 
     animate();
 
+    let disposed = false;
+    // Wait two frames so the tree has been drawn with its thumbnails
+    void polaroidsMgr.thumbnailsSettled.then(() =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (!disposed) onReadyRef.current?.();
+        })
+      )
+    );
+
     return () => {
+      disposed = true;
       cancelAnimationFrame(rafId);
       resetCameraRef.current = null;
       handleGestureCommandRef.current = null;

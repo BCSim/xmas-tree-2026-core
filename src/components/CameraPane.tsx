@@ -1,18 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
-import {
-  GESTURE_LABELS,
-  HAND_LANDMARKER_MODEL_URL,
-  MEDIAPIPE_WASM_URL,
-} from '../constants/milestones';
+import { GESTURE_LABELS } from '../constants/milestones';
 import type {
   CameraAspectMode,
   GestureUiState,
   HandGestureType,
   HandLandmark,
-  MediaPipeHandLandmarker,
 } from '../types/xmas';
 import { classifyHandGesture, drawHandOverlay } from '../utils/handGesture';
+import { loadHandLandmarker } from '../utils/handLandmarker';
 
 const ASPECT_CYCLE: CameraAspectMode[] = ['cover', '16:9', '4:3', '1:1'];
 
@@ -44,7 +39,6 @@ export const CameraPane: React.FC<CameraPaneProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const overlayCanvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const landmarkerRef = useRef<MediaPipeHandLandmarker | null>(null);
   const detectRafRef = useRef<number>(0);
   const sessionIdRef = useRef<number>(0);
 
@@ -101,14 +95,6 @@ export const CameraPane: React.FC<CameraPaneProps> = ({
       cancelAnimationFrame(detectRafRef.current);
       detectRafRef.current = 0;
     }
-    if (landmarkerRef.current) {
-      try {
-        landmarkerRef.current.close();
-      } catch {
-        // Ignore
-      }
-      landmarkerRef.current = null;
-    }
     const canvas = overlayCanvasRef.current;
     if (canvas) canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
     updateTrackingState({ status: 'idle', gesture: 'none', handDetected: false });
@@ -129,33 +115,9 @@ export const CameraPane: React.FC<CameraPaneProps> = ({
     async (sessionId: number) => {
       updateTrackingState({ status: 'loading', gesture: 'none', handDetected: false });
       try {
-        const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_URL);
+        const landmarker = await loadHandLandmarker();
         if (sessionIdRef.current !== sessionId) return;
 
-        const createWithDelegate = (delegate: 'GPU' | 'CPU') =>
-          HandLandmarker.createFromOptions(vision, {
-            baseOptions: { modelAssetPath: HAND_LANDMARKER_MODEL_URL, delegate },
-            runningMode: 'VIDEO',
-            numHands: 1,
-            minHandDetectionConfidence: 0.6,
-            minHandPresenceConfidence: 0.55,
-            minTrackingConfidence: 0.5,
-          });
-
-        let landmarker: HandLandmarker;
-        try {
-          landmarker = await createWithDelegate('GPU');
-        } catch (gpuErr) {
-          console.warn('GPU 手勢模型初始化失敗，改用 CPU:', gpuErr);
-          landmarker = await createWithDelegate('CPU');
-        }
-
-        if (sessionIdRef.current !== sessionId) {
-          landmarker.close();
-          return;
-        }
-
-        landmarkerRef.current = landmarker;
         updateTrackingState({ status: 'ready', gesture: 'none', handDetected: false });
 
         let lastVideoTime = -1;
