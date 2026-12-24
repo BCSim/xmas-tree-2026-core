@@ -369,7 +369,7 @@ export const CameraPane: React.FC<CameraPaneProps> = ({
     <aside
       ref={paneRef}
       data-camera-pip
-      className="absolute bottom-6 left-6 z-30 flex h-[150px] w-[200px] items-center justify-center overflow-hidden rounded-xl border border-[#d4af37]/45 bg-[radial-gradient(circle_at_50%_45%,#082319_0%,#03100b_70%,#010604_100%)] shadow-[0_12px_36px_rgba(0,0,0,0.65)] backdrop-blur-md sm:bottom-7 sm:left-8 sm:h-[180px] sm:w-[240px]"
+      className="absolute bottom-[112px] left-6 z-30 flex h-[150px] w-[200px] items-center justify-center overflow-hidden rounded-xl border border-[#d4af37]/45 bg-[radial-gradient(circle_at_50%_45%,#082319_0%,#03100b_70%,#010604_100%)] shadow-[0_12px_36px_rgba(0,0,0,0.65)] backdrop-blur-md sm:left-8 sm:h-[180px] sm:w-[240px] lg:bottom-7"
     >
       <div
         style={videoBoxStyle}

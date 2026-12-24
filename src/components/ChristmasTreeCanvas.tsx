@@ -5,7 +5,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { CARD_HEIGHT, CARD_WIDTH, TREE_BASE_Y, TREE_TOP_Y } from '../constants/milestones';
+import { TREE_BASE_Y, TREE_TOP_Y } from '../constants/milestones';
+import { createFocusLayer, getFocusPose } from '../three/focusCard';
 import { createPolaroidManager } from '../three/polaroidManager';
 import { VIGNETTE_TONEMAP_SHADER } from '../three/shaders';
 import { createStudioEnvironment } from '../three/studioEnv';
@@ -172,11 +173,9 @@ export const ChristmasTreeCanvas: React.FC<ChristmasTreeCanvasProps> = ({
     const stardust = buildStardust(rng, initPr);
     scene.add(stardust.points);
 
-    const polaroidsMgr = createPolaroidManager(
-      scene,
-      Math.min(renderer.capabilities.getMaxAnisotropy(), 4),
-      polaroids
-    );
+    const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+    const polaroidsMgr = createPolaroidManager(scene, anisotropy, polaroids);
+    const focusLayer = createFocusLayer(envMap, anisotropy);
 
     const pickFrontMostPolaroidId = (): string | null => {
       const cards = polaroidsMgr.getCards();
@@ -245,6 +244,9 @@ export const ChristmasTreeCanvas: React.FC<ChristmasTreeCanvasProps> = ({
       pointerNDC.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointerNDC, camera);
       const hits = raycaster.intersectObjects(pickables, false);
+      // The enlarged card is drawn on top of everything, so it wins over any nearer card.
+      const focused = focusedIdRef.current;
+      if (focused && hits.some((hit) => hit.object.userData.polaroidId === focused)) return focused;
       for (const hit of hits) {
         const pid = hit.object.userData.polaroidId as string | undefined;
         if (pid) return pid;
@@ -300,6 +302,7 @@ export const ChristmasTreeCanvas: React.FC<ChristmasTreeCanvasProps> = ({
 
     const clock = new THREE.Clock();
     const tmpCamDir = new THREE.Vector3();
+    const tmpCamUp = new THREE.Vector3();
     const tmpLocalPos = new THREE.Vector3();
     const tmpTargetPos = new THREE.Vector3();
     const tmpTargetQuat = new THREE.Quaternion();
@@ -367,16 +370,13 @@ export const ChristmasTreeCanvas: React.FC<ChristmasTreeCanvasProps> = ({
         const isHovered = hoveredId === card.id && !activeFocusedId;
 
         if (isFocused && isVisible) {
+          const pose = getFocusPose(camera, container);
           camera.getWorldDirection(tmpCamDir);
-          const vFovRad = THREE.MathUtils.degToRad(camera.fov);
-          const tanV = Math.tan(vFovRad / 2);
-          const tanH = tanV * camera.aspect;
-          const focusDist = THREE.MathUtils.clamp(
-            Math.max((CARD_HEIGHT * 0.5) / (tanV * 0.31), (CARD_WIDTH * 0.5) / (tanH * 0.36)),
-            1.35,
-            5.2
-          );
-          tmpTargetPos.copy(camera.position).addScaledVector(tmpCamDir, focusDist);
+          tmpCamUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+          tmpTargetPos
+            .copy(camera.position)
+            .addScaledVector(tmpCamDir, pose.distance)
+            .addScaledVector(tmpCamUp, pose.lift);
           tmpTargetQuat.copy(camera.quaternion);
           tmpTargetScale.setScalar(1.0);
         } else {
@@ -403,6 +403,8 @@ export const ChristmasTreeCanvas: React.FC<ChristmasTreeCanvasProps> = ({
         card.group.scale.lerp(tmpTargetScale, lerpAlpha);
         card.group.visible = isVisible || card.group.scale.x > 0.02;
       }
+
+      focusLayer.update(polaroidsMgr.getCards(), isVisible ? activeFocusedId : null, delta);
 
       if (controls.enabled) {
         const pendingTheta = handOrbitRef.current.dTheta;
@@ -432,6 +434,7 @@ export const ChristmasTreeCanvas: React.FC<ChristmasTreeCanvasProps> = ({
       }
 
       composer.render();
+      focusLayer.render(renderer, camera);
     };
 
     animate();
@@ -452,6 +455,7 @@ export const ChristmasTreeCanvas: React.FC<ChristmasTreeCanvasProps> = ({
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
 
+      focusLayer.dispose();
       polaroidsMgr.dispose();
       treeProps.dispose();
       treeParticles.dispose();

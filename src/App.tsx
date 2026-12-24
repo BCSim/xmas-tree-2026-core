@@ -131,7 +131,7 @@ export default function App() {
           </div>
         </header>
 
-        <section className="pointer-events-none absolute right-6 bottom-6 z-10 hidden min-w-[176px] flex-col gap-1.5 rounded-xl border border-[#d4af37]/30 bg-[#04140e]/68 px-3.5 py-2.5 text-[11px] tracking-wide text-[#e8dbc0] backdrop-blur-md sm:flex sm:right-8 sm:bottom-7">
+        <section className="pointer-events-none absolute right-6 bottom-[112px] z-10 hidden min-w-[176px] flex-col gap-1.5 rounded-xl border border-[#d4af37]/30 bg-[#04140e]/68 px-3.5 py-2.5 text-[11px] tracking-wide text-[#e8dbc0] backdrop-blur-md sm:flex sm:right-8 lg:bottom-7">
           <div className="flex items-center justify-between gap-4">
             <span className="text-[#afa386]">狀態</span>
             <span className="font-medium text-[#f5df9c]">{mode === 'assembled' ? '聚合' : '散落'}</span>
@@ -201,7 +201,7 @@ export default function App() {
           </div>
         )}
 
-        <nav className="absolute bottom-5 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-full border border-[#d4af37]/40 bg-[#04140e]/78 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-md sm:bottom-6 sm:gap-2 sm:px-2.5">
+        <nav className="absolute bottom-5 left-1/2 z-20 flex w-max max-w-[92%] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-full border border-[#d4af37]/40 bg-[#04140e]/78 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-md sm:bottom-6 sm:gap-2 sm:px-2.5">
           <button
             type="button"
             onClick={handleToggleMode}

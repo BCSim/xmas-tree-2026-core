@@ -252,7 +252,8 @@ export function buildDefaultPolaroids(): PolaroidItem[] {
     dateLabel: preset.dateLabel,
     caption: preset.defaultCaption,
     theme: preset.theme,
-    imageDataUrl: `${import.meta.env.BASE_URL}photos/${encodeURIComponent(preset.sourceFilename)}`,
+    thumbUrl: `${import.meta.env.BASE_URL}photos/thumb/${encodeURIComponent(preset.sourceFilename)}`,
+    fullUrl: `${import.meta.env.BASE_URL}photos/full/${encodeURIComponent(preset.sourceFilename)}`,
   }));
 }
 
@@ -260,16 +261,21 @@ export function renderPolaroidFrontCanvas(
   canvas: HTMLCanvasElement,
   img: HTMLImageElement | null,
   caption: string,
-  dateLabel: string
+  dateLabel: string,
+  scale = 1
 ) {
+  // Everything below is drawn on a 448 x 546 card, then multiplied by `scale`.
   const w = 448;
   const h = 546;
-  if (canvas.width !== w || canvas.height !== h) {
-    canvas.width = w;
-    canvas.height = h;
+  const pixelWidth = Math.round(w * scale);
+  const pixelHeight = Math.round(h * scale);
+  if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+    canvas.width = pixelWidth;
+    canvas.height = pixelHeight;
   }
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
+  ctx.setTransform(pixelWidth / w, 0, 0, pixelHeight / h, 0, 0);
 
   const paper = ctx.createLinearGradient(0, 0, w, h);
   paper.addColorStop(0, '#f7f1e3');
@@ -324,5 +330,5 @@ export function renderPolaroidFrontCanvas(
 
   ctx.fillStyle = 'rgba(155, 114, 34, 0.78)';
   ctx.font = '600 13px Georgia, serif';
-  ctx.fillText(`${dateLabel}  ·  `, w / 2, h - 22);
+  if (dateLabel) ctx.fillText(dateLabel, w / 2, h - 22);
 }

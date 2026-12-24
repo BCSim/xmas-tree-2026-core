@@ -13,7 +13,9 @@ import { computePolaroidSlotLayout, getTreeRadiusAtRatio } from '../utils/treeMa
 
 export interface CardHandle {
   id: string;
+  item: PolaroidItem;
   group: THREE.Group;
+  clips: THREE.Object3D[];
   canvas: HTMLCanvasElement;
   texture: THREE.CanvasTexture;
   frontMat: THREE.MeshStandardMaterial;
@@ -102,7 +104,9 @@ export function createPolaroidManager(
     scene.add(group);
     return {
       id: item.id,
+      item,
       group,
+      clips: [clipFront, clipBack, clipSpring],
       canvas,
       texture,
       frontMat,
@@ -127,7 +131,7 @@ export function createPolaroidManager(
       artworkImg.onload = () => draw(artworkImg);
       artworkImg.src = createMilestoneArtworkDataUrl(order, item.dateLabel, item.caption, item.theme, order);
     };
-    img.src = item.imageDataUrl;
+    img.src = item.thumbUrl;
   };
 
   const visibleItems = items.slice(0, MAX_POLAROIDS);
