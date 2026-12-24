@@ -2,6 +2,11 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    <!--
+      Data requests may only go to this site. This stops MediaPipe sending usage
+      logs to Google. If you add a backend on another address, list it here.
+    -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:" />
     <!-- <link rel="icon" type="image/svg+xml" href="/favicon.svg" /> -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Merry Christmas</title>

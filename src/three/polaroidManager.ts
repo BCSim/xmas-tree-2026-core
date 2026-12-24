@@ -13,7 +13,9 @@ import { computePolaroidSlotLayout, getTreeRadiusAtRatio } from '../utils/treeMa
 
 export interface CardHandle {
   id: string;
+  item: PolaroidItem;
   group: THREE.Group;
+  clips: THREE.Object3D[];
   canvas: HTMLCanvasElement;
   texture: THREE.CanvasTexture;
   frontMat: THREE.MeshStandardMaterial;
@@ -27,6 +29,8 @@ export interface CardHandle {
 export interface PolaroidManager {
   getCards: () => CardHandle[];
   getPickables: () => THREE.Object3D[];
+  /** Resolves once every thumbnail has loaded or failed. */
+  thumbnailsSettled: Promise<unknown>;
   dispose: () => void;
 }
 
@@ -102,7 +106,9 @@ export function createPolaroidManager(
     scene.add(group);
     return {
       id: item.id,
+      item,
       group,
+      clips: [clipFront, clipBack, clipSpring],
       canvas,
       texture,
       frontMat,
@@ -114,23 +120,29 @@ export function createPolaroidManager(
     };
   };
 
-  const loadCardImage = (card: CardHandle, item: PolaroidItem, order: number) => {
-    const draw = (img: HTMLImageElement) => {
-      renderPolaroidFrontCanvas(card.canvas, img, item.caption, item.dateLabel);
-      card.texture.needsUpdate = true;
-    };
+  const loadCardImage = (card: CardHandle, item: PolaroidItem, order: number) =>
+    new Promise<void>((resolve) => {
+      const draw = (img: HTMLImageElement) => {
+        renderPolaroidFrontCanvas(card.canvas, img, item.caption, item.dateLabel);
+        card.texture.needsUpdate = true;
+      };
 
-    const img = new Image();
-    img.onload = () => draw(img);
-    img.onerror = () => {
-      const artworkImg = new Image();
-      artworkImg.onload = () => draw(artworkImg);
-      artworkImg.src = createMilestoneArtworkDataUrl(order, item.dateLabel, item.caption, item.theme, order);
-    };
-    img.src = item.imageDataUrl;
-  };
+      const img = new Image();
+      img.onload = () => {
+        draw(img);
+        resolve();
+      };
+      img.onerror = () => {
+        const artworkImg = new Image();
+        artworkImg.onload = () => draw(artworkImg);
+        artworkImg.src = createMilestoneArtworkDataUrl(order, item.dateLabel, item.caption, item.theme, order);
+        resolve();
+      };
+      img.src = item.thumbUrl;
+    });
 
   const visibleItems = items.slice(0, MAX_POLAROIDS);
+  const thumbnailLoads: Promise<void>[] = [];
   const cards = visibleItems.map((item, idx) => {
     const card = createCardHandle(item, idx);
 
@@ -154,7 +166,7 @@ export function createPolaroidManager(
     card.group.position.copy(card.basePos);
     card.group.quaternion.copy(card.baseQuat);
 
-    loadCardImage(card, item, idx + 1);
+    thumbnailLoads.push(loadCardImage(card, item, idx + 1));
     return card;
   });
 
@@ -165,6 +177,7 @@ export function createPolaroidManager(
   return {
     getCards: () => cards,
     getPickables: () => pickableMeshes,
+    thumbnailsSettled: Promise.all(thumbnailLoads),
     dispose: () => {
       cards.forEach(disposeCard);
       cardBodyGeo.dispose();
