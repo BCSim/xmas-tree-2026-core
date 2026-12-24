@@ -9,6 +9,7 @@ import {
 } from '../constants/milestones';
 import type { PolaroidItem } from '../types/xmas';
 import { createMilestoneArtworkDataUrl, renderPolaroidFrontCanvas } from '../utils/milestoneArtwork';
+import { loadThumbnail } from '../utils/photoVault';
 import { computePolaroidSlotLayout, getTreeRadiusAtRatio } from '../utils/treeMath';
 
 export interface CardHandle {
@@ -120,26 +121,18 @@ export function createPolaroidManager(
     };
   };
 
-  const loadCardImage = (card: CardHandle, item: PolaroidItem, order: number) =>
-    new Promise<void>((resolve) => {
-      const draw = (img: HTMLImageElement) => {
-        renderPolaroidFrontCanvas(card.canvas, img, item.caption, item.dateLabel);
-        card.texture.needsUpdate = true;
-      };
+  const loadCardImage = (card: CardHandle, item: PolaroidItem, order: number) => {
+    const draw = (img: HTMLImageElement) => {
+      renderPolaroidFrontCanvas(card.canvas, img, item.caption, item.dateLabel);
+      card.texture.needsUpdate = true;
+    };
 
-      const img = new Image();
-      img.onload = () => {
-        draw(img);
-        resolve();
-      };
-      img.onerror = () => {
-        const artworkImg = new Image();
-        artworkImg.onload = () => draw(artworkImg);
-        artworkImg.src = createMilestoneArtworkDataUrl(order, item.dateLabel, item.caption, item.theme, order);
-        resolve();
-      };
-      img.src = item.thumbUrl;
+    return loadThumbnail(item.photoName).then(draw, () => {
+      const artworkImg = new Image();
+      artworkImg.onload = () => draw(artworkImg);
+      artworkImg.src = createMilestoneArtworkDataUrl(order, item.dateLabel, item.caption, item.theme, order);
     });
+  };
 
   const visibleItems = items.slice(0, MAX_POLAROIDS);
   const thumbnailLoads: Promise<void>[] = [];

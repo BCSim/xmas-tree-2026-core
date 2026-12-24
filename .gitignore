@@ -23,5 +23,8 @@ dist-ssr
 *.sln
 *.sw?
 
-# Photo originals; "npm run photos" builds public/photos from them
+# Photo originals and their key; "npm run photos" builds the encrypted public/data from them
 originals
+photo-key.local
+# Unencrypted photos from before encryption
+public/photos

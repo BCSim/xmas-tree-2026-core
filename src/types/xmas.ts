@@ -43,7 +43,7 @@ export interface PolaroidItem {
   id: string;
   dateLabel: string;
   caption: string;
-  thumbUrl: string;
-  fullUrl: string;
+  /** Name of the photo, as listed by scripts/photos.mjs. */
+  photoName: string;
   theme: MilestoneTheme;
 }

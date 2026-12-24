@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CARD_HEIGHT, CARD_WIDTH } from '../constants/milestones';
 import { renderPolaroidFrontCanvas } from '../utils/milestoneArtwork';
+import { loadFullPhoto } from '../utils/photoVault';
 import type { CardHandle } from './polaroidManager';
 
 const CLIP_RAISE = 0.02; // moves the clip up so it grips the paper border without covering the photo
@@ -93,19 +94,20 @@ export function createFocusLayer(envMap: THREE.Texture, maxAnisotropy: number) {
 
     const entry: FocusEntry = { group, material, fullTexture: null, disposed: false };
 
-    const img = new Image();
-    img.onload = () => {
-      if (entry.disposed) return;
-      const canvas = document.createElement('canvas');
-      const scale = THREE.MathUtils.clamp(img.width / 400, 1, 3); // the card photo is 400px at scale 1
-      renderPolaroidFrontCanvas(canvas, img, card.item.caption, card.item.dateLabel, scale);
-      const texture = new THREE.CanvasTexture(canvas);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = maxAnisotropy;
-      entry.fullTexture = texture;
-      material.map = texture;
-    };
-    img.src = card.item.fullUrl;
+    void loadFullPhoto(card.item.photoName).then(
+      (img) => {
+        if (entry.disposed) return;
+        const canvas = document.createElement('canvas');
+        const scale = THREE.MathUtils.clamp(img.width / 400, 1, 3); // the card photo is 400px at scale 1
+        renderPolaroidFrontCanvas(canvas, img, card.item.caption, card.item.dateLabel, scale);
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = maxAnisotropy;
+        entry.fullTexture = texture;
+        material.map = texture;
+      },
+      () => {} // the thumbnail stays
+    );
 
     return entry;
   };
