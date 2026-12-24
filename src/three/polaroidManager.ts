@@ -23,6 +23,8 @@ export interface CardHandle {
   clips: THREE.Object3D[];
   /** CARD_HEIGHT, or less when the card has no caption. */
   height: number;
+  /** Known once the thumbnail has loaded. */
+  hasClip: boolean;
   canvas: HTMLCanvasElement;
   texture: THREE.CanvasTexture;
   frontMat: THREE.MeshStandardMaterial;
@@ -119,6 +121,7 @@ export function createPolaroidManager(
       group,
       clips: [clipFront, clipBack, clipSpring],
       height,
+      hasClip: false,
       canvas,
       texture,
       frontMat,
@@ -132,11 +135,14 @@ export function createPolaroidManager(
 
   const loadCardImage = (card: CardHandle, item: PolaroidItem, order: number) => {
     const draw = (img: HTMLImageElement) => {
-      renderPolaroidFrontCanvas(card.canvas, img, item.caption, item.dateLabel);
+      renderPolaroidFrontCanvas(card.canvas, img, item.caption, item.dateLabel, 1, card.hasClip);
       card.texture.needsUpdate = true;
     };
 
-    return loadThumbnail(item.photoName).then(draw, () => {
+    return loadThumbnail(item.photoName).then(({ image, hasClip }) => {
+      card.hasClip = hasClip;
+      draw(image);
+    }, () => {
       const artworkImg = new Image();
       artworkImg.onload = () => draw(artworkImg);
       artworkImg.src = createMilestoneArtworkDataUrl(order, item.dateLabel, item.caption, item.theme, order);

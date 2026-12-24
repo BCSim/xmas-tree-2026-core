@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
-export function useBackgroundMusic(mainRef: RefObject<HTMLElement | null>) {
+/** `hold` pauses the music, for a clip with its own sound, and resumes it afterwards. */
+export function useBackgroundMusic(mainRef: RefObject<HTMLElement | null>, hold = false) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const hasUnlockedAudioRef = useRef(false);
   const userPausedRef = useRef(false);
+  const holdRef = useRef(hold);
+  const heldRef = useRef(false); // true if the hold is what paused the music
 
   useEffect(() => {
     const audio = new Audio(`${import.meta.env.BASE_URL}music/christmas-bgm.mp3`);
@@ -51,7 +54,7 @@ export function useBackgroundMusic(mainRef: RefObject<HTMLElement | null>) {
       if (target?.closest('[data-camera-pip]')) return;
 
       const audio = audioRef.current;
-      if (!audio || userPausedRef.current) return;
+      if (!audio || userPausedRef.current || holdRef.current) return;
 
       void audio
         .play()
@@ -70,9 +73,23 @@ export function useBackgroundMusic(mainRef: RefObject<HTMLElement | null>) {
     };
   }, [autoplayBlocked, mainRef]);
 
+  useEffect(() => {
+    holdRef.current = hold;
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (hold) {
+      if (audio.paused) return;
+      heldRef.current = true;
+      audio.pause();
+    } else if (heldRef.current) {
+      heldRef.current = false;
+      if (!userPausedRef.current) void audio.play().catch(() => setAutoplayBlocked(true));
+    }
+  }, [hold]);
+
   const tryUnlockOnGesture = useCallback(() => {
     const audio = audioRef.current;
-    if (!audio || !audio.paused || hasUnlockedAudioRef.current || userPausedRef.current) return;
+    if (!audio || !audio.paused || hasUnlockedAudioRef.current || userPausedRef.current || holdRef.current) return;
     void audio
       .play()
       .then(() => {

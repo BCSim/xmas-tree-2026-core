@@ -7,6 +7,8 @@ interface PhotoEntry {
   name: string;
   thumb: [offset: number, length: number];
   full: string;
+  video?: string;
+  sound?: boolean;
 }
 
 interface Vault {
@@ -78,13 +80,22 @@ async function findPhoto(name: string) {
   return { ...opened, photo };
 }
 
-export async function loadThumbnail(name: string): Promise<HTMLImageElement> {
+export async function loadThumbnail(name: string) {
   const { thumbs, photo } = await findPhoto(name);
   const [offset, length] = photo.thumb;
-  return toImage(thumbs.subarray(offset, offset + length));
+  const image = await toImage(thumbs.subarray(offset, offset + length));
+  return { image, hasClip: Boolean(photo.video) };
 }
 
 export async function loadFullPhoto(name: string): Promise<HTMLImageElement> {
   const { key, photo } = await findPhoto(name);
   return toImage(await fetchDecrypted(photo.full, key));
+}
+
+/** The card's clip as an MP4, or null if it has none. */
+export async function loadClip(name: string) {
+  const { key, photo } = await findPhoto(name);
+  if (!photo.video) return null;
+  const video = new Blob([await fetchDecrypted(photo.video, key)], { type: 'video/mp4' });
+  return { video, sound: Boolean(photo.sound) };
 }

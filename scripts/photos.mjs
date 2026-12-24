@@ -2,29 +2,40 @@
 //
 //   npm run photos
 //
-//   originals/<name>.jpg|jpeg|png|webp
+//   originals/<name>.jpg|jpeg|png|webp   a photo
+//   originals/<name>.mp4|mov|m4v|gif     a clip, played on the enlarged card (needs ffmpeg)
 //     -> public/data/index.bin    every thumbnail (400x400), for the cards on the tree
-//     -> public/data/<code>.bin   one per photo, up to 1200x1200, for the enlarged card
+//     -> public/data/<code>.bin   per card, the photo up to 1200x1200, and its clip if any
+//
+// A clip on its own shows its first frame on the tree. With a photo of the same name,
+// the photo is shown and the clip plays when the card is enlarged.
 //
 // Everything is encrypted with the key in photo-key.local, which is made on the first
 // run and never committed. Keep a copy of it. To show the photos, send people the
 // site address followed by #key=<the text in that file>.
 //
 // Photos are never scaled up, and all metadata (including location) is dropped.
-// Each entry in src/constants/milestones.ts refers to an original by name, e.g. p00.jpg.
+// Each entry in src/constants/milestones.ts refers to a card by name, e.g. p00.jpg
+// (also when the original is p00.mov).
+import { execFile } from 'node:child_process';
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'node:crypto';
-import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import sharp from 'sharp';
 
 // Photos are cropped to a square around the centre. List exceptions here by
-// original file name, with the side to keep: 'top', 'bottom', 'left' or 'right'.
+// original file name (photo or clip), with the side to keep: 'top', 'bottom', 'left' or 'right'.
 const CROPS = {
   // 'p03.jpg': 'top',
 };
 
 const SIZES = { thumb: 400, full: 1200 };
+const CLIP_SIZE = 720;
+const MAX_CLIP_SECONDS = 15;
+const run = promisify(execFile);
 const IV_LENGTH = 12;
 const TAG_LENGTH = 16;
 
@@ -50,20 +61,30 @@ const readIfPresent = (file) =>
 
 const entries = await readdir(inputDir, { withFileTypes: true }).catch(() => []);
 const files = entries.filter((e) => e.isFile() && !e.name.startsWith('.')).map((e) => e.name).sort();
-const photos = files.filter((name) => /\.(jpe?g|png|webp)$/i.test(name));
-
+const cards = new Map(); // name without extension -> { photo, clip }
 for (const name of files) {
-  if (!photos.includes(name)) console.warn(`Skipped ${name}: use JPG, PNG or WebP.`);
+  const kind = /\.(jpe?g|png|webp)$/i.test(name) ? 'photo' : /\.(mp4|mov|m4v|gif)$/i.test(name) ? 'clip' : null;
+  if (!kind) {
+    console.warn(`Skipped ${name}: use JPG, PNG, WebP, GIF, MP4 or MOV.`);
+    continue;
+  }
+  const base = path.parse(name).name;
+  const card = cards.get(base) ?? {};
+  if (card[kind]) fail(`${card[kind]} and ${name} are both ${kind}s for ${base}. Keep one of them.`);
+  cards.set(base, { ...card, [kind]: name });
 }
-if (photos.length === 0) fail('No photos found in originals/. Nothing was changed.');
-
-const outputNames = photos.map((name) => `${path.parse(name).name}.jpg`);
-const clash = outputNames.find((name, i) => outputNames.indexOf(name) !== i);
-if (clash) fail(`Two originals would both be called ${clash}. Rename one of them.`);
+if (cards.size === 0) fail('No photos found in originals/. Nothing was changed.');
 
 for (const [name, side] of Object.entries(CROPS)) {
-  if (!photos.includes(name)) fail(`CROPS lists ${name}, which is not in originals/.`);
+  if (!files.includes(name)) fail(`CROPS lists ${name}, which is not in originals/.`);
   if (!['top', 'bottom', 'left', 'right'].includes(side)) fail(`CROPS: unknown side "${side}" for ${name}.`);
+}
+
+const clipCount = [...cards.values()].filter((card) => card.clip).length;
+if (clipCount > 0) {
+  await Promise.all([run('ffmpeg', ['-version']), run('ffprobe', ['-version'])]).catch(() =>
+    fail('Clips need ffmpeg. Install it with "brew install ffmpeg" and run this again.')
+  );
 }
 
 // ---- Key -------------------------------------------------------------------
@@ -101,33 +122,98 @@ function encrypt(plain) {
   return Buffer.concat([iv, cipher.update(plain), cipher.final(), cipher.getAuthTag()]);
 }
 
-// ---- Photos ----------------------------------------------------------------
+// ---- Photos and clips ------------------------------------------------------
 
-async function shrink(name, maxSize) {
-  const input = path.join(inputDir, name);
-  const { width, height } = await sharp(input).metadata();
+/** The first frame of a clip, as a PNG. */
+async function firstFrame(input) {
+  const args = ['-v', 'error', '-i', input, '-frames:v', '1', '-f', 'image2pipe', '-c:v', 'png', 'pipe:1'];
+  const { stdout } = await run('ffmpeg', args, { encoding: 'buffer', maxBuffer: 256 * 1024 * 1024 });
+  return stdout;
+}
+
+async function shrink(source, crop, maxSize) {
+  const { width, height } = await sharp(source).metadata();
   const size = Math.min(maxSize, width, height);
-  return sharp(input)
+  return sharp(source)
     .rotate() // apply the camera's orientation before cropping
-    .resize(size, size, { fit: 'cover', position: CROPS[name] ?? 'centre' })
+    .resize(size, size, { fit: 'cover', position: crop ?? 'centre' })
     .flatten({ background: '#ffffff' })
     .jpeg({ quality: 82, mozjpeg: true })
     .toBuffer();
 }
 
+async function warnAboutClip(name) {
+  const { stdout } = await run('ffprobe', [
+    '-v', 'error', '-select_streams', 'v:0',
+    '-show_entries', 'stream=color_transfer:format=duration', '-of', 'json', path.join(inputDir, name),
+  ]);
+  const { streams, format } = JSON.parse(stdout);
+  if (Number(format?.duration) > MAX_CLIP_SECONDS + 0.5) {
+    console.warn(`${name} is longer than ${MAX_CLIP_SECONDS} s: only the first ${MAX_CLIP_SECONDS} are used.`);
+  }
+  if (['arib-std-b67', 'smpte2084'].includes(streams?.[0]?.color_transfer)) {
+    console.warn(`${name} is an HDR video, so its colours may look washed out. Export it as SDR if they do.`);
+  }
+}
+
+/** A square H.264 MP4 without metadata, which every current browser plays. */
+async function convertClip(name, workDir) {
+  const x = { left: '0', right: 'iw-ow' }[CROPS[name]] ?? '(iw-ow)/2';
+  const y = { top: '0', bottom: 'ih-oh' }[CROPS[name]] ?? '(ih-oh)/2';
+  const side = `'trunc(min(${CLIP_SIZE},iw)/2)*2'`; // H.264 needs even sizes
+  const filter = `crop='min(iw,ih)':'min(iw,ih)':${x}:${y},scale=${side}:${side},format=yuv420p`;
+  const output = path.join(workDir, `${path.parse(name).name}.mp4`);
+  await run('ffmpeg', [
+    '-v', 'error', '-y', '-i', path.join(inputDir, name), '-t', String(MAX_CLIP_SECONDS),
+    '-map', '0:v:0', '-map', '0:a:0?', '-sn', '-dn', // picture and sound only
+    '-vf', filter, '-fpsmax', '30',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '26', '-profile:v', 'high',
+    '-c:a', 'aac', '-b:a', '128k', '-ac', '2',
+    '-map_metadata', '-1', '-map_chapters', '-1',
+    '-fflags', '+bitexact', '-flags:v', '+bitexact', '-flags:a', '+bitexact',
+    '-movflags', '+faststart', output,
+  ]);
+  const { stdout } = await run('ffprobe', [
+    '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', output,
+  ]);
+  return { video: await readFile(output), sound: stdout.trim() !== '' };
+}
+
 const listed = [];
 const thumbs = [];
-const fulls = new Map();
+const outputs = new Map(); // file name in public/data -> encrypted bytes
 let offset = 0;
 
-for (const [i, name] of photos.entries()) {
-  const thumb = await shrink(name, SIZES.thumb);
-  const full = await shrink(name, SIZES.full);
-  const fullFile = `${createHmac('sha256', nameKey).update(full).digest('hex').slice(0, 24)}.bin`;
-  fulls.set(fullFile, encrypt(full));
-  listed.push({ name: outputNames[i], thumb: [offset, thumb.length], full: fullFile });
-  thumbs.push(thumb);
-  offset += thumb.length;
+/** Encrypts one file for public/data and returns its name there. */
+function addFile(plain) {
+  const file = `${createHmac('sha256', nameKey).update(plain).digest('hex').slice(0, 24)}.bin`;
+  outputs.set(file, encrypt(plain));
+  return file;
+}
+
+const workDir = await mkdtemp(path.join(os.tmpdir(), 'clips-'));
+try {
+  for (const base of [...cards.keys()].sort()) {
+    const { photo, clip } = cards.get(base);
+    const source = photo ? path.join(inputDir, photo) : await firstFrame(path.join(inputDir, clip));
+    const crop = CROPS[photo ?? clip];
+    const thumb = await shrink(source, crop, SIZES.thumb);
+    const entry = { name: `${base}.jpg`, thumb: [offset, thumb.length], full: addFile(await shrink(source, crop, SIZES.full)) };
+    if (clip) {
+      await warnAboutClip(clip);
+      const { video, sound } = await convertClip(clip, workDir);
+      if (video.length > 8 * 1024 * 1024) {
+        console.warn(`${clip} is ${(video.length / 1024 / 1024).toFixed(1)} MB. It has to download fully before it plays.`);
+      }
+      entry.video = addFile(video);
+      entry.sound = sound;
+    }
+    listed.push(entry);
+    thumbs.push(thumb);
+    offset += thumb.length;
+  }
+} finally {
+  await rm(workDir, { recursive: true, force: true });
 }
 
 // index.bin, before encryption: header length (4 bytes), JSON header, then the thumbnails.
@@ -142,15 +228,15 @@ if (!keyText) {
   console.log('Made a new key in photo-key.local. Keep a copy: it is not in Git.');
 }
 await mkdir(outputDir, { recursive: true });
-for (const [file, data] of fulls) await writeFile(path.join(outputDir, file), data);
+for (const [file, data] of outputs) await writeFile(path.join(outputDir, file), data);
 await writeFile(indexFile, index);
 
 const unused = (await readdir(outputDir)).filter(
-  (file) => file.endsWith('.bin') && file !== 'index.bin' && !fulls.has(file)
+  (file) => file.endsWith('.bin') && file !== 'index.bin' && !outputs.has(file)
 );
 for (const file of unused) await rm(path.join(outputDir, file));
 
-console.log(`Encrypted ${photos.length} photos into public/data.`);
+console.log(`Encrypted ${cards.size} cards (${clipCount} with a clip) into public/data.`);
 if (unused.length > 0) console.log(`Removed ${unused.length} files that are no longer used.`);
 console.log('To see them, open the site with #key=<the text in photo-key.local> at the end of the address.');
 

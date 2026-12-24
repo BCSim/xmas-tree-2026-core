@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import * as THREE from 'three';
 import { GESTURE_LABELS, MAX_POLAROIDS } from './constants/milestones';
 import type { GestureCommand, GestureUiState, TreeMode } from './types/xmas';
@@ -6,6 +6,7 @@ import { useBackgroundMusic } from './hooks/useBackgroundMusic';
 import { SceneErrorBoundary } from './components/SceneErrorBoundary';
 import { ChristmasTreeCanvas } from './components/ChristmasTreeCanvas';
 import { CameraPane } from './components/CameraPane';
+import { getClipState, resumeClip, subscribeClip } from './utils/cardClip';
 import { preloadHandLandmarker } from './utils/handLandmarker';
 import { buildDefaultPolaroids } from './utils/milestoneArtwork';
 
@@ -26,8 +27,9 @@ export default function App() {
     handDetected: false,
   });
 
+  const clip = useSyncExternalStore(subscribeClip, getClipState);
   const { musicPlaying, autoplayBlocked, tryUnlockOnGesture, handleToggleMusic } =
-    useBackgroundMusic(mainRef);
+    useBackgroundMusic(mainRef, clip.playing);
 
   const focusedIndex = useMemo(
     () => (focusedId ? polaroids.findIndex((p) => p.id === focusedId) : -1),
@@ -182,7 +184,18 @@ export default function App() {
               ‹
             </button>
             <span className="pointer-events-none px-1">
-              {focusedIndex + 1} / {polaroids.length} · 点击空白处或 Esc 收回
+              {focusedIndex + 1} / {polaroids.length} ·{' '}
+              {clip.blocked ? (
+                <button
+                  type="button"
+                  onClick={resumeClip}
+                  className="pointer-events-auto rounded-full bg-[#d4af37] px-2 py-0.5 text-[#14100a]"
+                >
+                  ▶ 点击播放
+                </button>
+              ) : (
+                '点击空白处或 Esc 收回'
+              )}
             </span>
             <button
               type="button"

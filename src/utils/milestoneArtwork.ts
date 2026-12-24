@@ -1,4 +1,4 @@
-import { CARD_HEIGHT, MILESTONE_PRESETS } from '../constants/milestones';
+import { CARD_HEIGHT, CARD_WIDTH, MILESTONE_PRESETS } from '../constants/milestones';
 import type { MilestoneTheme, PolaroidItem } from '../types/xmas';
 import { createSeededRandom } from './treeMath';
 
@@ -261,6 +261,37 @@ export function buildDefaultPolaroids(): PolaroidItem[] {
 const CAPTIONED_HEIGHT = 546;
 const PLAIN_HEIGHT = 452;
 
+// Where the photo sits on the card, in the same pixels
+const CARD_PIXEL_WIDTH = 448;
+const PHOTO_LEFT = 24;
+const PHOTO_TOP = 26;
+const PHOTO_SIZE = CARD_PIXEL_WIDTH - PHOTO_LEFT * 2;
+
+/** The photo's size and height above the centre of the card, in scene units. */
+export function getPhotoArea(cardHeight: number) {
+  const unitY = CARD_HEIGHT / CAPTIONED_HEIGHT;
+  return {
+    width: (CARD_WIDTH * PHOTO_SIZE) / CARD_PIXEL_WIDTH,
+    height: PHOTO_SIZE * unitY,
+    y: cardHeight / 2 - (PHOTO_TOP + PHOTO_SIZE / 2) * unitY,
+  };
+}
+
+/** Marks a card that has a clip. */
+function drawPlayBadge(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+  ctx.beginPath();
+  ctx.arc(x, y, 40, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(x - 12, y - 19);
+  ctx.lineTo(x + 21, y);
+  ctx.lineTo(x - 12, y + 19);
+  ctx.closePath();
+  ctx.fill();
+}
+
 /** A caption of only spaces counts as none. */
 const hasFooter = (caption: string, dateLabel: string) => Boolean(caption.trim() || dateLabel.trim());
 
@@ -274,10 +305,11 @@ export function renderPolaroidFrontCanvas(
   img: HTMLImageElement | null,
   caption: string,
   dateLabel: string,
-  scale = 1
+  scale = 1,
+  hasClip = false
 ) {
   // Everything below is drawn on a card 448 wide, then multiplied by `scale`.
-  const w = 448;
+  const w = CARD_PIXEL_WIDTH;
   const h = hasFooter(caption, dateLabel) ? CAPTIONED_HEIGHT : PLAIN_HEIGHT;
   const pixelWidth = Math.round(w * scale);
   const pixelHeight = Math.round(h * scale);
@@ -300,9 +332,9 @@ export function renderPolaroidFrontCanvas(
   ctx.lineWidth = 3;
   ctx.strokeRect(2, 2, w - 4, h - 4);
 
-  const padX = 24;
-  const padTop = 26;
-  const photoSize = w - padX * 2;
+  const padX = PHOTO_LEFT;
+  const padTop = PHOTO_TOP;
+  const photoSize = PHOTO_SIZE;
 
   ctx.fillStyle = '#18241e';
   ctx.fillRect(padX, padTop, photoSize, photoSize);
@@ -326,6 +358,8 @@ export function renderPolaroidFrontCanvas(
   ctx.strokeStyle = 'rgba(30, 22, 12, 0.18)';
   ctx.lineWidth = 2;
   ctx.strokeRect(padX, padTop, photoSize, photoSize);
+
+  if (hasClip) drawPlayBadge(ctx, padX + photoSize - 56, padTop + photoSize - 56);
 
   if (!hasFooter(caption, dateLabel)) return;
 

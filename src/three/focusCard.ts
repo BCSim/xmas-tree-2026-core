@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CARD_HEIGHT, CARD_WIDTH } from '../constants/milestones';
-import { renderPolaroidFrontCanvas } from '../utils/milestoneArtwork';
+import { getClipFrame, showClip, stopClip } from '../utils/cardClip';
+import { getPhotoArea, renderPolaroidFrontCanvas } from '../utils/milestoneArtwork';
 import { loadFullPhoto } from '../utils/photoVault';
 import type { CardHandle } from './polaroidManager';
 
@@ -55,9 +56,12 @@ export function getFocusPose(camera: THREE.PerspectiveCamera, container: HTMLEle
 }
 
 interface FocusEntry {
+  name: string;
   group: THREE.Group;
   material: THREE.MeshBasicMaterial;
   fullTexture: THREE.CanvasTexture | null;
+  /** The moving picture over the photo, while the clip plays. */
+  clip: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null;
   disposed: boolean;
 }
 
@@ -96,14 +100,14 @@ export function createFocusLayer(envMap: THREE.Texture, maxAnisotropy: number) {
     }
     scene.add(group);
 
-    const entry: FocusEntry = { group, material, fullTexture: null, disposed: false };
+    const entry: FocusEntry = { name: card.item.photoName, group, material, fullTexture: null, clip: null, disposed: false };
 
     void loadFullPhoto(card.item.photoName).then(
       (img) => {
         if (entry.disposed) return;
         const canvas = document.createElement('canvas');
         const scale = THREE.MathUtils.clamp(img.width / 400, 1, 3); // the card photo is 400px at scale 1
-        renderPolaroidFrontCanvas(canvas, img, card.item.caption, card.item.dateLabel, scale);
+        renderPolaroidFrontCanvas(canvas, img, card.item.caption, card.item.dateLabel, scale, card.hasClip);
         const texture = new THREE.CanvasTexture(canvas);
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = maxAnisotropy;
@@ -116,7 +120,32 @@ export function createFocusLayer(envMap: THREE.Texture, maxAnisotropy: number) {
     return entry;
   };
 
+  const removeClip = (entry: FocusEntry) => {
+    if (!entry.clip) return;
+    entry.group.remove(entry.clip);
+    entry.clip.geometry.dispose();
+    entry.clip.material.map?.dispose();
+    entry.clip.material.dispose();
+    entry.clip = null;
+  };
+
+  const addClip = (entry: FocusEntry, card: CardHandle, video: HTMLVideoElement) => {
+    const texture = new THREE.VideoTexture(video);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const area = getPhotoArea(card.height);
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(area.width, area.height),
+      new THREE.MeshBasicMaterial({ map: texture, transparent: true, fog: false, toneMapped: false })
+    );
+    mesh.position.set(0, area.y, 0.002);
+    mesh.renderOrder = 1;
+    entry.group.add(mesh);
+    entry.clip = mesh;
+  };
+
   const removeEntry = (id: string, entry: FocusEntry) => {
+    stopClip(entry.name);
+    removeClip(entry);
     entry.disposed = true;
     scene.remove(entry.group);
     entry.material.dispose();
@@ -141,6 +170,13 @@ export function createFocusLayer(envMap: THREE.Texture, maxAnisotropy: number) {
         group.position.copy(card.group.position);
         group.quaternion.copy(card.group.quaternion);
         group.scale.copy(card.group.scale);
+
+        if (isFocused) showClip(entry.name);
+        else stopClip(entry.name);
+        const video = isFocused ? getClipFrame(entry.name) : null;
+        if (video && !entry.clip) addClip(entry, card, video);
+        if (!video) removeClip(entry);
+        if (entry.clip) entry.clip.material.opacity = material.opacity;
 
         // Once covered, hide the card underneath so it cannot glow around the edges.
         if (material.opacity > 0.98) card.group.visible = false;
