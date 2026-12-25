@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import * as THREE from 'three';
-import { GESTURE_LABELS, MAX_POLAROIDS } from './constants/milestones';
+import { GESTURE_LABELS } from './constants/milestones';
 import type { GestureCommand, GestureUiState, TreeMode } from './types/xmas';
 import { useBackgroundMusic } from './hooks/useBackgroundMusic';
 import { SceneErrorBoundary } from './components/SceneErrorBoundary';
@@ -142,7 +142,7 @@ export default function App() {
           </div>
           <div className="flex items-center justify-between gap-4">
             <span className="text-[#afa386]">拍立得</span>
-            <span>{showPolaroids ? `已显示 ${polaroids.length} / ${MAX_POLAROIDS}` : '已隐藏'}</span>
+            <span>{showPolaroids ? `已显示 ${polaroids.length} 张` : '已隐藏'}</span>
           </div>
           <div className="flex items-center justify-between gap-4">
             <span className="text-[#afa386]">手势</span>

@@ -31,19 +31,11 @@ export interface HandLandmark {
   z: number;
 }
 
-export interface MilestonePreset {
-  id: string;
-  dateLabel: string;
-  defaultCaption: string;
-  sourceFilename: string;
-  theme: MilestoneTheme;
-}
-
 export interface PolaroidItem {
   id: string;
   dateLabel: string;
   caption: string;
-  /** Name of the photo, as listed by scripts/photos.mjs. */
+  /** Name of the photo, as listed by scripts/photos.mjs. The words arrive with it. */
   photoName: string;
   theme: MilestoneTheme;
 }

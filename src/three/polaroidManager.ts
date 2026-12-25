@@ -3,7 +3,6 @@ import {
   CARD_DEPTH,
   CARD_HEIGHT,
   CARD_WIDTH,
-  MAX_POLAROIDS,
   TREE_BASE_Y,
   TREE_HEIGHT,
 } from '../constants/milestones';
@@ -65,6 +64,17 @@ export function createPolaroidManager(
     card.frontMat.dispose();
   };
 
+  /** Stretches the card to this height and keeps the clips on its top edge. */
+  const setHeight = (card: CardHandle, height: number) => {
+    const [body, front, clipFront, clipBack, clipSpring] = card.group.children;
+    body.scale.y = height / CARD_HEIGHT;
+    front.scale.y = height / CARD_HEIGHT;
+    clipFront.position.y = height / 2 + 0.028;
+    clipBack.position.y = height / 2 + 0.028;
+    clipSpring.position.y = height / 2 + 0.036;
+    card.height = height;
+  };
+
   const createCardHandle = (item: PolaroidItem, idx: number): CardHandle => {
     const group = new THREE.Group();
     const canvas = document.createElement('canvas');
@@ -83,44 +93,39 @@ export function createPolaroidManager(
       emissiveIntensity: 0.28,
     });
 
-    const height = getCardHeight(item.caption, item.dateLabel);
-
     const bodyMesh = new THREE.Mesh(cardBodyGeo, cardPaperMat);
-    bodyMesh.scale.y = height / CARD_HEIGHT;
     bodyMesh.userData.polaroidId = item.id;
     group.add(bodyMesh);
 
     const frontMesh = new THREE.Mesh(cardFaceGeo, frontMat);
     frontMesh.position.z = CARD_DEPTH / 2 + 0.002;
-    frontMesh.scale.y = height / CARD_HEIGHT;
     frontMesh.userData.polaroidId = item.id;
     group.add(frontMesh);
 
     const clipFront = new THREE.Mesh(clipWoodGeo, woodMat);
-    clipFront.position.set(0, height / 2 + 0.028, 0.015);
+    clipFront.position.set(0, 0, 0.015);
     clipFront.rotation.x = -0.05;
     clipFront.userData.polaroidId = item.id;
     group.add(clipFront);
 
     const clipBack = new THREE.Mesh(clipWoodGeo, woodMat);
-    clipBack.position.set(0, height / 2 + 0.028, -0.015);
+    clipBack.position.set(0, 0, -0.015);
     clipBack.rotation.x = 0.05;
     clipBack.userData.polaroidId = item.id;
     group.add(clipBack);
 
     const clipSpring = new THREE.Mesh(clipSpringGeo, springMat);
-    clipSpring.position.set(0, height / 2 + 0.036, 0);
     clipSpring.rotation.y = Math.PI / 2;
     clipSpring.userData.polaroidId = item.id;
     group.add(clipSpring);
 
     scene.add(group);
-    return {
+    const card: CardHandle = {
       id: item.id,
       item,
       group,
       clips: [clipFront, clipBack, clipSpring],
-      height,
+      height: CARD_HEIGHT,
       hasClip: false,
       canvas,
       texture,
@@ -131,16 +136,24 @@ export function createPolaroidManager(
       scatterQuat: new THREE.Quaternion(),
       phase: idx * 0.65,
     };
+    setHeight(card, getCardHeight(item.caption, item.dateLabel));
+    return card;
   };
 
   const loadCardImage = (card: CardHandle, item: PolaroidItem, order: number) => {
     const draw = (img: HTMLImageElement) => {
-      renderPolaroidFrontCanvas(card.canvas, img, item.caption, item.dateLabel, 1, card.hasClip);
+      const { caption, dateLabel } = card.item;
+      const oldHeight = card.canvas.height;
+      renderPolaroidFrontCanvas(card.canvas, img, caption, dateLabel, 1, card.hasClip);
+      // A texture cannot change size on the graphics card, so a taller one starts afresh
+      if (card.canvas.height !== oldHeight) card.texture.dispose();
       card.texture.needsUpdate = true;
     };
 
-    return loadThumbnail(item.photoName).then(({ image, hasClip }) => {
+    return loadThumbnail(item.photoName).then(({ image, hasClip, caption, dateLabel }) => {
       card.hasClip = hasClip;
+      card.item = { ...item, caption, dateLabel };
+      setHeight(card, getCardHeight(caption, dateLabel));
       draw(image);
     }, () => {
       const artworkImg = new Image();
@@ -149,12 +162,11 @@ export function createPolaroidManager(
     });
   };
 
-  const visibleItems = items.slice(0, MAX_POLAROIDS);
   const thumbnailLoads: Promise<void>[] = [];
-  const cards = visibleItems.map((item, idx) => {
+  const cards = items.map((item, idx) => {
     const card = createCardHandle(item, idx);
 
-    const slot = computePolaroidSlotLayout(idx, visibleItems.length);
+    const slot = computePolaroidSlotLayout(idx, items.length);
     const radius = getTreeRadiusAtRatio(slot.heightRatio) + 0.34;
     const y = TREE_BASE_Y + slot.heightRatio * TREE_HEIGHT;
     card.basePos.set(Math.cos(slot.angle) * radius, y, Math.sin(slot.angle) * radius);

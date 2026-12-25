@@ -9,6 +9,8 @@ interface PhotoEntry {
   full: string;
   video?: string;
   sound?: boolean;
+  caption?: string;
+  date?: string;
 }
 
 interface Vault {
@@ -84,7 +86,7 @@ export async function loadThumbnail(name: string) {
   const { thumbs, photo } = await findPhoto(name);
   const [offset, length] = photo.thumb;
   const image = await toImage(thumbs.subarray(offset, offset + length));
-  return { image, hasClip: Boolean(photo.video) };
+  return { image, hasClip: Boolean(photo.video), caption: photo.caption ?? '', dateLabel: photo.date ?? '' };
 }
 
 export async function loadFullPhoto(name: string): Promise<HTMLImageElement> {

@@ -57,6 +57,8 @@ export function getFocusPose(camera: THREE.PerspectiveCamera, container: HTMLEle
 
 interface FocusEntry {
   name: string;
+  /** The card's height when this was built. */
+  height: number;
   group: THREE.Group;
   material: THREE.MeshBasicMaterial;
   fullTexture: THREE.CanvasTexture | null;
@@ -100,7 +102,7 @@ export function createFocusLayer(envMap: THREE.Texture, maxAnisotropy: number) {
     }
     scene.add(group);
 
-    const entry: FocusEntry = { name: card.item.photoName, group, material, fullTexture: null, clip: null, disposed: false };
+    const entry: FocusEntry = { name: card.item.photoName, height: card.height, group, material, fullTexture: null, clip: null, disposed: false };
 
     void loadFullPhoto(card.item.photoName).then(
       (img) => {
@@ -159,6 +161,11 @@ export function createFocusLayer(envMap: THREE.Texture, maxAnisotropy: number) {
       for (const card of cards) {
         const isFocused = card.id === focusedId;
         let entry = entries.get(card.id);
+        // Its words can arrive while it is already enlarged: build it again at the new height
+        if (entry && entry.height !== card.height) {
+          removeEntry(card.id, entry);
+          entry = undefined;
+        }
         if (!entry) {
           if (!isFocused) continue;
           entry = createEntry(card);

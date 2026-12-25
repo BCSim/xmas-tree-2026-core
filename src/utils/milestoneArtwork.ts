@@ -1,4 +1,5 @@
-import { CARD_HEIGHT, CARD_WIDTH, MILESTONE_PRESETS } from '../constants/milestones';
+import cards from '../constants/cards.json';
+import { CARD_HEIGHT, CARD_WIDTH } from '../constants/milestones';
 import type { MilestoneTheme, PolaroidItem } from '../types/xmas';
 import { createSeededRandom } from './treeMath';
 
@@ -246,13 +247,14 @@ export function createMilestoneArtworkDataUrl(
   return canvas.toDataURL('image/jpeg', 0.86);
 }
 
+/** One card per photo. scripts/photos.mjs writes how many there are. */
 export function buildDefaultPolaroids(): PolaroidItem[] {
-  return MILESTONE_PRESETS.map((preset) => ({
-    id: preset.id,
-    dateLabel: preset.dateLabel,
-    caption: preset.defaultCaption,
-    theme: preset.theme,
-    photoName: preset.sourceFilename,
+  return Array.from({ length: cards.count }, (_, index) => ({
+    id: `m${String(index + 1).padStart(2, '0')}`,
+    photoName: `p${String(index).padStart(2, '0')}.jpg`,
+    caption: '', // filled in when the photo is unlocked
+    dateLabel: '',
+    theme: 'visit',
   }));
 }
 
