@@ -1,4 +1,4 @@
-// Reads the encrypted photos made by scripts/photos.mjs. The key is the part of the
+// Reads the encrypted photos and music made by scripts/photos.mjs. The key is the part of the
 // address after "#key=", which the browser never sends to a server.
 const DATA_URL = `${import.meta.env.BASE_URL}data/`;
 const IV_LENGTH = 12;
@@ -13,8 +13,14 @@ interface PhotoEntry {
   date?: string;
 }
 
+interface MusicEntry {
+  file: string;
+  type: string;
+}
+
 interface Vault {
   key: CryptoKey;
+  music?: MusicEntry;
   photos: Map<string, PhotoEntry>;
   thumbs: Uint8Array<ArrayBuffer>;
 }
@@ -39,9 +45,10 @@ async function openVault(): Promise<Vault> {
   const data = await fetchDecrypted('index.bin', key);
   const headerLength = new DataView(data).getUint32(0, true);
   const header = new TextDecoder().decode(new Uint8Array(data, 4, headerLength));
-  const { photos } = JSON.parse(header) as { photos: PhotoEntry[] };
+  const { photos, music } = JSON.parse(header) as { photos: PhotoEntry[]; music?: MusicEntry };
   return {
     key,
+    music,
     photos: new Map(photos.map((photo) => [photo.name, photo])),
     thumbs: new Uint8Array(data, 4 + headerLength),
   };
@@ -100,4 +107,11 @@ export async function loadClip(name: string) {
   if (!photo.video) return null;
   const video = new Blob([await fetchDecrypted(photo.video, key)], { type: 'video/mp4' });
   return { video, sound: Boolean(photo.sound) };
+}
+
+/** The background music, or null if there is none. Rejects without the key. */
+export async function loadMusic() {
+  const { key, music } = await getVault();
+  if (!music) return null;
+  return new Blob([await fetchDecrypted(music.file, key)], { type: music.type });
 }

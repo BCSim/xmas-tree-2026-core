@@ -4,8 +4,10 @@
 //
 //   originals/<name>.jpg|jpeg|png|webp   a photo
 //   originals/<name>.mp4|mov|m4v|gif     a clip, played on the enlarged card (needs ffmpeg)
+//   originals/<name>.mp3|m4a             the background music (one file, optional)
 //     -> public/data/index.bin    every thumbnail (400x400), for the cards on the tree
-//     -> public/data/<code>.bin   per card, the photo up to 1200x1200, and its clip if any
+//     -> public/data/<code>.bin   per card, the photo up to 1200x1200, and its clip if any;
+//                                 and the music, as it is
 //     -> src/constants/cards.json the number of cards (commit it together with public/data)
 //
 // One card per name, 1 to 50 of them, hung in file-name order.
@@ -20,8 +22,8 @@
 // the photo is shown and the clip plays when the card is enlarged.
 //
 // Everything is encrypted with the key in photo-key.local, which is made on the first
-// run and never committed. Keep a copy of it. To show the photos, send people the
-// site address followed by #key=<the text in that file>.
+// run and never committed. Keep a copy of it. To show the photos and play the music,
+// send people the site address followed by #key=<the text in that file>.
 //
 // Photos are never scaled up, and all metadata (including location) is dropped. File
 // names are not published; captions are encrypted along with the photos.
@@ -74,11 +76,17 @@ const readIfPresent = (file) =>
 const entries = await readdir(inputDir, { withFileTypes: true }).catch(() => []);
 const files = entries.filter((e) => e.isFile() && !e.name.startsWith('.')).map((e) => e.name).sort();
 const cards = new Map(); // name without extension -> { photo, clip }
+let musicFile = null;
 for (const name of files) {
   if (name === CAPTIONS_FILE) continue;
+  if (/\.(mp3|m4a)$/i.test(name)) {
+    if (musicFile) fail(`${musicFile} and ${name} are both music. Keep one of them.`);
+    musicFile = name;
+    continue;
+  }
   const kind = /\.(jpe?g|png|webp)$/i.test(name) ? 'photo' : /\.(mp4|mov|m4v|gif)$/i.test(name) ? 'clip' : null;
   if (!kind) {
-    console.warn(`Skipped ${name}: use JPG, PNG, WebP, GIF, MP4 or MOV.`);
+    console.warn(`Skipped ${name}: use JPG, PNG, WebP, GIF, MP4, MOV, MP3 or M4A.`);
     continue;
   }
   const base = path.parse(name).name;
@@ -258,8 +266,14 @@ try {
   await rm(workDir, { recursive: true, force: true });
 }
 
+let music; // stays undefined, and so out of the index, without a music file
+if (musicFile) {
+  const type = /\.m4a$/i.test(musicFile) ? 'audio/mp4' : 'audio/mpeg';
+  music = { file: addFile(await readFile(path.join(inputDir, musicFile))), type };
+}
+
 // index.bin, before encryption: header length (4 bytes), JSON header, then the thumbnails.
-const header = Buffer.from(JSON.stringify({ photos: listed }));
+const header = Buffer.from(JSON.stringify({ photos: listed, music }));
 const headerLength = Buffer.alloc(4);
 headerLength.writeUInt32LE(header.length);
 const index = encrypt(Buffer.concat([headerLength, header, ...thumbs]));
@@ -280,6 +294,7 @@ const unused = (await readdir(outputDir)).filter(
 for (const file of unused) await rm(path.join(outputDir, file));
 
 console.log(`Encrypted ${cards.size} cards (${clipCount} with a clip, ${captions.size} with words) into public/data.`);
+console.log(music ? `Background music: ${musicFile}.` : 'No background music: put an MP3 or M4A in originals/ to add it.');
 console.log('Commit public/data and src/constants/cards.json together.');
 if (unused.length > 0) console.log(`Removed ${unused.length} files that are no longer used.`);
 console.log('To see them, open the site with #key=<the text in photo-key.local> at the end of the address.');

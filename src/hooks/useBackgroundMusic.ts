@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
+import { loadMusic } from '../utils/photoVault';
 
 /** `hold` pauses the music, for a clip with its own sound, and resumes it afterwards. */
 export function useBackgroundMusic(mainRef: RefObject<HTMLElement | null>, hold = false) {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null); // null until the music is unlocked
+  const [available, setAvailable] = useState(false);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const hasUnlockedAudioRef = useRef(false);
@@ -12,11 +14,11 @@ export function useBackgroundMusic(mainRef: RefObject<HTMLElement | null>, hold 
   const heldRef = useRef(false); // true if the hold is what paused the music
 
   useEffect(() => {
-    const audio = new Audio(`${import.meta.env.BASE_URL}music/christmas-bgm.mp3`);
+    const audio = new Audio();
     audio.loop = true;
     audio.volume = 0.35;
-    audio.preload = 'auto';
-    audioRef.current = audio;
+    let url: string | null = null;
+    let cancelled = false;
 
     const onPlay = () => {
       setMusicPlaying(true);
@@ -28,19 +30,34 @@ export function useBackgroundMusic(mainRef: RefObject<HTMLElement | null>, hold 
     audio.addEventListener('play', onPlay);
     audio.addEventListener('pause', onPause);
 
-    if (!userPausedRef.current) {
-      void audio.play().catch(() => {
-        setMusicPlaying(false);
-        setAutoplayBlocked(true);
-      });
-    }
+    // The music is encrypted like the photos, so without the key the page stays silent
+    loadMusic().then(
+      (blob) => {
+        if (!blob || cancelled) return;
+        url = URL.createObjectURL(blob);
+        audio.src = url;
+        audioRef.current = audio;
+        setAvailable(true);
+        if (holdRef.current) {
+          heldRef.current = true; // a clip is playing: start once it stops
+        } else {
+          void audio.play().catch(() => {
+            setMusicPlaying(false);
+            setAutoplayBlocked(true);
+          });
+        }
+      },
+      () => {}
+    );
 
     return () => {
+      cancelled = true;
       audio.removeEventListener('play', onPlay);
       audio.removeEventListener('pause', onPause);
       audio.pause();
-      audio.src = '';
+      audio.removeAttribute('src');
       audioRef.current = null;
+      if (url) URL.revokeObjectURL(url);
     };
   }, []);
 
@@ -122,5 +139,5 @@ export function useBackgroundMusic(mainRef: RefObject<HTMLElement | null>, hold 
     }
   }, []);
 
-  return { musicPlaying, autoplayBlocked, tryUnlockOnGesture, handleToggleMusic };
+  return { available, musicPlaying, autoplayBlocked, tryUnlockOnGesture, handleToggleMusic };
 }

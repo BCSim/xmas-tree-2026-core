@@ -28,7 +28,7 @@ export default function App() {
   });
 
   const clip = useSyncExternalStore(subscribeClip, getClipState);
-  const { musicPlaying, autoplayBlocked, tryUnlockOnGesture, handleToggleMusic } =
+  const { available: hasMusic, musicPlaying, autoplayBlocked, tryUnlockOnGesture, handleToggleMusic } =
     useBackgroundMusic(mainRef, clip.playing);
 
   const focusedIndex = useMemo(
@@ -125,7 +125,7 @@ export default function App() {
             className="font-serif text-lg font-semibold tracking-[0.22em] text-[#f6e3ae] sm:text-2xl lg:text-3xl"
             style={{ textShadow: '0 2px 18px rgba(242, 193, 78, 0.35)' }}
           >
-            MERRY CHRISTMAS
+            MERRY CHRISTMAS <br />PROFESSOR DR CHEN
           </h1>
           <div className="mt-1.5 flex items-center gap-2.5">
             <span className="inline-block h-px w-6 bg-[#d4af37]/70" />
@@ -244,21 +244,25 @@ export default function App() {
             重置视角
           </button>
 
-          <span className="hidden h-4 w-px bg-[#d4af37]/25 sm:inline-block" />
+          {hasMusic && (
+            <>
+              <span className="hidden h-4 w-px bg-[#d4af37]/25 sm:inline-block" />
 
-          <button
-            type="button"
-            onClick={() => void handleToggleMusic()}
-            className={`rounded-full px-3.5 py-2 text-[11px] font-medium tracking-wider transition sm:px-4 sm:text-xs ${
-              musicPlaying
-                ? 'bg-[#d4af37] text-[#051a12] shadow-[0_0_16px_rgba(212,175,55,0.4)]'
-                : autoplayBlocked
-                ? 'border border-[#f2d079] bg-[#0d3828]/90 text-[#f6e3ae]'
-                : 'text-[#f4e4bd] hover:bg-[#d4af37]/18'
-            }`}
-          >
-            {musicPlaying ? '暂停音乐' : autoplayBlocked ? '点此播放音乐' : '背景音乐'}
-          </button>
+              <button
+                type="button"
+                onClick={() => void handleToggleMusic()}
+                className={`rounded-full px-3.5 py-2 text-[11px] font-medium tracking-wider transition sm:px-4 sm:text-xs ${
+                  musicPlaying
+                    ? 'bg-[#d4af37] text-[#051a12] shadow-[0_0_16px_rgba(212,175,55,0.4)]'
+                    : autoplayBlocked
+                    ? 'border border-[#f2d079] bg-[#0d3828]/90 text-[#f6e3ae]'
+                    : 'text-[#f4e4bd] hover:bg-[#d4af37]/18'
+                }`}
+              >
+                {musicPlaying ? '暂停音乐' : autoplayBlocked ? '点此播放音乐' : '背景音乐'}
+              </button>
+            </>
+          )}
         </nav>
       </main>
     </div>
